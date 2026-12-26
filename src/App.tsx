@@ -581,7 +581,7 @@ export default function App() {
   const handleDemoLogin = (name: string) => {
     const demo: UserProfile = {
       id: 'local-preview',
-      email: 'abhiram@local.dev',
+      email: 'student@example.com',
       display_name: name,
       college: 'SNIST, Hyderabad',
       target_drive_date: '2027-02-01',
@@ -1564,7 +1564,9 @@ export default function App() {
                         <p>{currentQ.explanation}</p>
                         {category !== 'missed' && (
                           <span className="block pt-1 text-[11px] font-mono text-zinc-400">
-                            Locked until the 5:00 AM daily reset — saved to Error Track Analysis.
+                            {selectedOpt === currentQ.answer_index
+                              ? 'Locked until the 5:00 AM daily reset — attempt saved.'
+                              : 'Locked until the 5:00 AM daily reset — saved to Error Track Analysis.'}
                           </span>
                         )}
                       </div>
@@ -2020,19 +2022,9 @@ export default function App() {
                       {initials}
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h2 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 truncate">
-                          {profile.display_name}
-                        </h2>
-                        <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                          isSupabaseConfigured && !profile.isDemo
-                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                        }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-                          {isSupabaseConfigured && !profile.isDemo ? 'Supabase Synced' : 'Local Preview'}
-                        </span>
-                      </div>
+                      <h2 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 truncate">
+                        {profile.display_name}
+                      </h2>
                       <div className="flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
                         <span className="inline-flex items-center gap-1">
                           <Mail className="w-3 h-3" /> {profile.email}
@@ -2051,8 +2043,16 @@ export default function App() {
                     <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
                       <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="text-[10px] font-mono text-zinc-400 tabular-nums">
-                      {lvl.rem} / {lvl.need} XP to next level
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 tabular-nums">
+                      <span>{lvl.rem} / {lvl.need} XP</span>
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border ${
+                        isSupabaseConfigured && !profile.isDemo
+                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                          : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                      }`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        {isSupabaseConfigured && !profile.isDemo ? 'Supabase Synced' : 'Local Preview'}
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -2094,7 +2094,7 @@ export default function App() {
                           type="text"
                           value={profName}
                           onChange={(e) => setProfName(e.target.value)}
-                          placeholder="Abhiram Krishna"
+                          placeholder="Aarav Sharma"
                           className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                       </label>
@@ -2114,7 +2114,7 @@ export default function App() {
                         type="text"
                         value={profCollege}
                         onChange={(e) => setProfCollege(e.target.value)}
-                        placeholder="SNIST, Hyderabad"
+                        placeholder="e.g., ABC Institute of Technology, City"
                         className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                       />
                     </label>

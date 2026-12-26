@@ -93,31 +93,53 @@ Return ONLY a valid JSON array with ${count} objects, each matching:
   }
 ]`
 
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+    const modelCandidates = [
+      ...(process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : []),
+      'gemini-3.8-flash',
+      'gemini-3.5-flash-lite',
+      'gemini-3.6-flash',
+      'gemini-3.1-flash-lite',
+    ]
 
-    const geminiRes = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.9,
-          topP: 0.95,
-          responseMimeType: 'application/json',
-        },
-      }),
-    })
+    let data = null
+    let model = modelCandidates[0]
+    let lastStatus = 502
+    let lastErr = ''
 
-    if (!geminiRes.ok) {
-      const errText = await geminiRes.text()
+    for (const candidate of modelCandidates) {
+      model = candidate
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${candidate}:generateContent?key=${encodeURIComponent(apiKey)}`
+      const geminiRes = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.9,
+            topP: 0.95,
+            responseMimeType: 'application/json',
+          },
+        }),
+      })
+
+      if (geminiRes.ok) {
+        data = await geminiRes.json()
+        break
+      }
+
+      lastStatus = geminiRes.status
+      lastErr = (await geminiRes.text()).slice(0, 300)
+      // Retry next candidate only on model-not-found / overloaded / quota errors
+      if (![404, 429, 503].includes(geminiRes.status)) break
+    }
+
+    if (!data) {
       return res.status(502).json({
-        error: `Gemini API error (${geminiRes.status})`,
-        detail: errText.slice(0, 300),
+        error: `Gemini API error (${lastStatus})`,
+        detail: lastErr,
       })
     }
 
-    const data = await geminiRes.json()
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]'
     let parsed
     try {
