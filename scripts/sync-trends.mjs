@@ -9,7 +9,7 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
 
 // Fetch top fresher / hiring / AI engineering signals from public HN Algolia API
 async function fetchLiveTechSignals() {
-  const query = encodeURIComponent('AI coding interview OR fresher hiring India OR Java SQL hiring')
+  const query = encodeURIComponent('hiring')
   const url = `https://hn.algolia.com/api/v1/search_by_date?query=${query}&tags=story&hitsPerPage=6`
   const res = await fetch(url)
   if (!res.ok) throw new Error(`Feed fetch failed: ${res.status}`)
@@ -36,6 +36,11 @@ async function main() {
   console.log(`[sync-trends] Starting sync at ${new Date().toISOString()}`)
   const items = await fetchLiveTechSignals()
   console.log(`[sync-trends] Fetched ${items.length} live trend items.`)
+
+  if (items.length === 0) {
+    console.log('[sync-trends] No new items returned — exiting cleanly.')
+    return
+  }
 
   if (!SUPABASE_URL || !SERVICE_KEY) {
     console.log('[sync-trends] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY not set — dry-run preview:')
