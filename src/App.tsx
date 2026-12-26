@@ -1,0 +1,1634 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Calculator,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Code2,
+  Copy,
+  Download,
+  ExternalLink,
+  Flame,
+  GitBranch,
+  Languages,
+  Mic,
+  MicOff,
+  PenTool,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Trophy,
+  Upload,
+  Volume2,
+  VolumeX,
+  XCircle,
+} from 'lucide-react'
+import { AuthScreen } from './components/AuthScreen'
+import { CommandPalette } from './components/CommandPalette'
+import { Sidebar } from './components/Sidebar'
+import {
+  AI_FRESHER_ROLES,
+  BADGES,
+  calcLevel,
+  COMPANY_PATTERNS,
+  DEFAULT_ROADMAP,
+  HR_PROMPTS,
+  JAM_TOPICS,
+  PLACEMENT_OFFICER_MSG,
+  PLACEMENT_TRENDS,
+  QUESTION_BANK,
+  SKILL_DEMAND,
+  TRACK_CARDS,
+} from './data/seed'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
+import type {
+  CompanyPattern,
+  LocalWorkspaceState,
+  PlacementTrend,
+  Question,
+  QuestionCategory,
+  SpeakEntry,
+  UserProfile,
+  ViewId,
+} from './types'
+
+const STORAGE_KEY = 'pq_v2_full_state'
+
+function todayKey() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+function defaultWorkspace(): LocalWorkspaceState {
+  return {
+    xp: 0,
+    credits: 50,
+    streak: 0,
+    lastActiveDay: '',
+    totalAns: 0,
+    totalCorrect: 0,
+    bestCombo: 0,
+    sprintBest: 0,
+    dailyGoal: 15,
+    reminderTime: '19:30',
+    reminderEnabled: true,
+    sound: true,
+    activity: {},
+    catStats: {
+      quant: { a: 0, c: 0 },
+      reasoning: { a: 0, c: 0 },
+      grammar: { a: 0, c: 0 },
+      vocab: { a: 0, c: 0 },
+      corporate: { a: 0, c: 0 },
+      core: { a: 0, c: 0 },
+    },
+    missedIds: [],
+    roadmapDone: [],
+    speakLog: [],
+    badges: [],
+    daily: { date: todayKey(), aptCount: 0, commCount: 0, speakCount: 0, coreCount: 0, claimed: [] },
+  }
+}
+
+function loadWorkspace(): LocalWorkspaceState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const base = defaultWorkspace()
+    if (!raw) return base
+    const p = JSON.parse(raw)
+    return {
+      ...base,
+      ...p,
+      catStats: { ...base.catStats, ...(p.catStats || {}) },
+      daily: p.daily && p.daily.date === todayKey() ? p.daily : base.daily,
+    }
+  } catch {
+    return defaultWorkspace()
+  }
+}
+
+// Web Audio SFX helper
+function playBeep(enabled: boolean, freq: number, dur: number, vol = 0.05, delay = 0) {
+  if (!enabled) return
+  try {
+    const AC = window.AudioContext || (window as any).webkitAudioContext
+    if (!AC) return
+    const ctx = new AC()
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.type = 'triangle'
+    o.frequency.value = freq
+    const now = ctx.currentTime + delay
+    g.gain.setValueAtTime(vol, now)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+    o.connect(g)
+    g.connect(ctx.destination)
+    o.start(now)
+    o.stop(now + dur + 0.02)
+  } catch {}
+}
+
+const TRACK_ICONS = {
+  quant: Calculator,
+  reasoning: GitBranch,
+  grammar: PenTool,
+  vocab: Languages,
+  corporate: Briefcase,
+  core: Code2,
+}
+
+export default function App() {
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : true
+  )
+  const [authReady, setAuthReady] = useState(false)
+  const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [ws, setWs] = useState<LocalWorkspaceState>(() => loadWorkspace())
+
+  const [activeView, setActiveView] = useState<ViewId>('overview')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const [syncing, setSyncing] = useState(false)
+  const [lastSyncedAt, setLastSyncedAt] = useState('Dec 25, 2026')
+
+  // Live DB data
+  const [companies, setCompanies] = useState<CompanyPattern[]>(COMPANY_PATTERNS)
+  const [trends, setTrends] = useState<PlacementTrend[]>(PLACEMENT_TRENDS)
+  const [questions, setQuestions] = useState<Question[]>(QUESTION_BANK)
+
+  // Practice Arena
+  const [category, setCategory] = useState<QuestionCategory>('mixed')
+  const [qIdx, setQIdx] = useState(0)
+  const [selectedOpt, setSelectedOpt] = useState<number | null>(null)
+  const [combo, setCombo] = useState(0)
+  const [timedMode, setTimedMode] = useState(false)
+  const [timedSec, setTimedSec] = useState(0)
+  const [timedList, setTimedList] = useState<Question[]>([])
+
+  // Math Sprint
+  const [sprintActive, setSprintActive] = useState(false)
+  const [sprintTime, setSprintTime] = useState(60)
+  const [sprintScore, setSprintScore] = useState(0)
+  const [sprintQ, setSprintQ] = useState({ a: 12, b: 8, op: '+', ans: 20 })
+  const [sprintInput, setSprintInput] = useState('')
+  const sprintInputRef = useRef<HTMLInputElement>(null)
+
+  // Speaking & Essay
+  const [speakTab, setSpeakTab] = useState<'jam' | 'hr' | 'essay'>('jam')
+  const [topicIdx, setTopicIdx] = useState(0)
+  const [speakText, setSpeakText] = useState('')
+  const [speakSec, setSpeakSec] = useState(60)
+  const [speakRunning, setSpeakRunning] = useState(false)
+  const [micOn, setMicOn] = useState(false)
+  const [evalChecks, setEvalChecks] = useState<boolean[]>([false, false, false, false, false])
+  const recRef = useRef<any>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const notify = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(null), 2600)
+  }, [])
+
+  // Persist workspace state cleanly
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ws))
+    } catch {}
+  }, [ws])
+
+  const updateWs = useCallback(
+    (updater: (prev: LocalWorkspaceState) => LocalWorkspaceState) => {
+      setWs((prev) => {
+        const next = updater(prev)
+        // Check newly unlocked badges
+        for (const b of BADGES) {
+          if (!next.badges.includes(b.id) && b.check(next)) {
+            next.badges = [...next.badges, b.id]
+            notify(`Badge unlocked: ${b.name}`)
+            playBeep(next.sound, 784, 0.14, 0.06, 0)
+            playBeep(next.sound, 1046, 0.2, 0.06, 0.1)
+          }
+        }
+        return next
+      })
+    },
+    [notify]
+  )
+
+  const toggleTheme = useCallback(() => {
+    setIsDark((prev) => {
+      const next = !prev
+      document.documentElement.classList.toggle('dark', next)
+      localStorage.setItem('pq_theme', next ? 'dark' : 'light')
+      return next
+    })
+  }, [])
+
+  // Global shortcuts
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setPaletteOpen((v) => !v)
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+        e.preventDefault()
+        toggleTheme()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggleTheme])
+
+  // Sync live data from Supabase
+  const syncLiveData = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setSyncing(true)
+      setTimeout(() => {
+        setSyncing(false)
+        setLastSyncedAt(`Local · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+        notify('Synced locally (connect Supabase in .env for live cloud)')
+      }, 350)
+      return
+    }
+    setSyncing(true)
+    try {
+      const [cRes, tRes, qRes] = await Promise.all([
+        supabase.from('company_patterns').select('*'),
+        supabase.from('placement_trends').select('*').order('updated_at', { ascending: false }),
+        supabase.from('questions').select('*'),
+      ])
+      if (cRes.data?.length) setCompanies(cRes.data)
+      if (tRes.data?.length) setTrends(tRes.data)
+      if (qRes.data?.length) {
+        setQuestions(qRes.data.map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] })))
+      }
+      setLastSyncedAt(`Live · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
+      notify('Live placement data synced')
+    } catch {
+      notify('Sync failed — keeping cached data')
+    } finally {
+      setSyncing(false)
+    }
+  }, [notify])
+
+  // Auth & Realtime init
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) {
+      try {
+        const saved = localStorage.getItem('pq_v2_demo_profile')
+        if (saved) setProfile(JSON.parse(saved))
+      } catch {}
+      setAuthReady(true)
+      return
+    }
+
+    const loadProfile = async (userId: string, email: string) => {
+      const { data } = await supabase!.from('profiles').select('*').eq('id', userId).single()
+      setProfile(
+        data || {
+          id: userId,
+          email,
+          display_name: email.split('@')[0],
+          college: 'SNIST, Hyderabad',
+          target_drive_date: '2027-02-01',
+          xp: 0,
+          credits: 50,
+          level: 1,
+          streak: 0,
+          last_active_date: null,
+        }
+      )
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) loadProfile(session.user.id, session.user.email || '')
+      setAuthReady(true)
+    })
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) loadProfile(session.user.id, session.user.email || '')
+      else setProfile(null)
+    })
+
+    syncLiveData()
+
+    const channel = supabase
+      .channel('live-placement-updates')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'placement_trends' }, () => syncLiveData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_patterns' }, () => syncLiveData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => syncLiveData())
+      .subscribe()
+
+    return () => {
+      listener.subscription.unsubscribe()
+      supabase?.removeChannel(channel)
+    }
+  }, [syncLiveData])
+
+  const handleDemoLogin = (name: string) => {
+    const demo: UserProfile = {
+      id: 'local-preview',
+      email: 'abhiram@local.dev',
+      display_name: name,
+      college: 'SNIST, Hyderabad',
+      target_drive_date: '2027-02-01',
+      xp: ws.xp,
+      credits: ws.credits,
+      level: calcLevel(ws.xp).level,
+      streak: ws.streak,
+      last_active_date: todayKey(),
+      isDemo: true,
+    }
+    setProfile(demo)
+    localStorage.setItem('pq_v2_demo_profile', JSON.stringify(demo))
+    notify('Signed in to Local Preview Mode')
+  }
+
+  const handleSignOut = async () => {
+    if (isSupabaseConfigured && supabase && !profile?.isDemo) {
+      await supabase.auth.signOut()
+    }
+    localStorage.removeItem('pq_v2_demo_profile')
+    setProfile(null)
+  }
+
+  const markActivity = (prev: LocalWorkspaceState, units = 1): LocalWorkspaceState => {
+    const tk = todayKey()
+    const y = new Date()
+    y.setDate(y.getDate() - 1)
+    const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
+    const streak = prev.lastActiveDay === tk ? prev.streak : prev.lastActiveDay === yk ? prev.streak + 1 : 1
+    return {
+      ...prev,
+      streak,
+      lastActiveDay: tk,
+      activity: { ...prev.activity, [tk]: (prev.activity[tk] || 0) + units },
+    }
+  }
+
+  const awardXP = useCallback(
+    (deltaXP: number, deltaCredits: number, cat?: string, qId?: string, ok = true) => {
+      updateWs((prev) => {
+        const nextXP = prev.xp + deltaXP
+        const nextCredits = prev.credits + deltaCredits
+        if (calcLevel(nextXP).level > calcLevel(prev.xp).level) {
+          playBeep(prev.sound, 523, 0.08, 0.06, 0)
+          playBeep(prev.sound, 659, 0.08, 0.06, 0.08)
+          playBeep(prev.sound, 1046, 0.2, 0.07, 0.16)
+          notify(`Level up! Now Level ${calcLevel(nextXP).level}`)
+        }
+        return { ...prev, xp: nextXP, credits: nextCredits }
+      })
+
+      if (isSupabaseConfigured && supabase && profile && !profile.isDemo && cat) {
+        supabase.from('user_progress').insert({
+          user_id: profile.id,
+          category: cat,
+          question_id: qId,
+          is_correct: ok,
+          xp_earned: deltaXP,
+        })
+      }
+    },
+    [notify, profile, updateWs]
+  )
+
+  // Filtered Practice questions
+  const filteredQs = useMemo(() => {
+    if (timedMode && timedList.length > 0) return timedList
+    if (category === 'missed') return questions.filter((q) => ws.missedIds.includes(q.id))
+    if (category === 'mixed') return questions
+    return questions.filter((q) => q.category === category)
+  }, [category, questions, timedList, timedMode, ws.missedIds])
+
+  const currentQ = filteredQs[qIdx % Math.max(1, filteredQs.length)]
+
+  const startTrack = (cat: QuestionCategory) => {
+    setTimedMode(false)
+    setTimedList([])
+    setCategory(cat)
+    setQIdx(0)
+    setSelectedOpt(null)
+    setActiveView('practice')
+  }
+
+  const startTimedTest = () => {
+    const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, 15)
+    setTimedList(shuffled)
+    setTimedMode(true)
+    setTimedSec(15 * 60)
+    setCategory('mixed')
+    setQIdx(0)
+    setSelectedOpt(null)
+    setActiveView('practice')
+    notify('15-Q Timed Mock started (15:00)')
+  }
+
+  // Timed test countdown
+  useEffect(() => {
+    if (!timedMode || activeView !== 'practice' || timedSec <= 0) return
+    const id = window.setInterval(() => {
+      setTimedSec((s) => {
+        if (s <= 1) {
+          setTimedMode(false)
+          notify('15-Q Timed Test finished!')
+          return 0
+        }
+        return s - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [activeView, notify, timedMode, timedSec])
+
+  const answerQuestion = useCallback(
+    (idx: number) => {
+      if (!currentQ || selectedOpt !== null) return
+      setSelectedOpt(idx)
+      const ok = idx === currentQ.answer_index
+      const nextCombo = ok ? combo + 1 : 0
+      setCombo(nextCombo)
+
+      playBeep(ws.sound, ok ? 659 : 220, ok ? 0.14 : 0.18, 0.05)
+
+      updateWs((prev) => {
+        const next = markActivity(prev, 1)
+        const cs = next.catStats[currentQ.category] || { a: 0, c: 0 }
+        const missed = ok
+          ? next.missedIds.filter((id) => id !== currentQ.id)
+          : next.missedIds.includes(currentQ.id)
+          ? next.missedIds
+          : [...next.missedIds, currentQ.id]
+
+        const daily = { ...next.daily }
+        if (currentQ.category === 'quant' || currentQ.category === 'reasoning') daily.aptCount++
+        if (currentQ.category === 'grammar' || currentQ.category === 'vocab' || currentQ.category === 'corporate') daily.commCount++
+        if (currentQ.category === 'core') daily.coreCount++
+
+        return {
+          ...next,
+          totalAns: next.totalAns + 1,
+          totalCorrect: next.totalCorrect + (ok ? 1 : 0),
+          bestCombo: Math.max(next.bestCombo, nextCombo),
+          catStats: {
+            ...next.catStats,
+            [currentQ.category]: { a: cs.a + 1, c: cs.c + (ok ? 1 : 0) },
+          },
+          missedIds: missed,
+          daily,
+        }
+      })
+
+      awardXP(ok ? 20 : 5, ok ? 10 : 2, currentQ.category, currentQ.id, ok)
+    },
+    [awardXP, combo, currentQ, selectedOpt, updateWs, ws.sound]
+  )
+
+  const nextQuestion = useCallback(() => {
+    setSelectedOpt(null)
+    setQIdx((prev) => (prev + 1) % Math.max(1, filteredQs.length))
+  }, [filteredQs.length])
+
+  // Keyboard shortcuts for Practice Arena
+  useEffect(() => {
+    if (activeView !== 'practice' || paletteOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (['1', '2', '3', '4'].includes(e.key)) answerQuestion(Number(e.key) - 1)
+      else if (e.key === 'Enter' && selectedOpt !== null) nextQuestion()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [activeView, answerQuestion, nextQuestion, paletteOpen, selectedOpt])
+
+  // Math Sprint logic
+  const makeSprintQ = useCallback(() => {
+    const ops = ['+', '-', '×']
+    const op = ops[Math.floor(Math.random() * ops.length)]
+    const a = op === '×' ? Math.floor(Math.random() * 14) + 3 : Math.floor(Math.random() * 85) + 12
+    const b = op === '×' ? Math.floor(Math.random() * 12) + 2 : Math.floor(Math.random() * 65) + 9
+    setSprintQ({ a, b, op, ans: op === '+' ? a + b : op === '-' ? a - b : a * b })
+  }, [])
+
+  useEffect(() => {
+    if (!sprintActive) return
+    const id = window.setInterval(() => {
+      setSprintTime((t) => {
+        if (t <= 1) {
+          setSprintActive(false)
+          updateWs((prev) => ({
+            ...markActivity(prev, 2),
+            sprintBest: Math.max(prev.sprintBest, sprintScore),
+          }))
+          awardXP(sprintScore * 4, sprintScore * 2, 'sprint', undefined, true)
+          notify(`Sprint finished — ${sprintScore} solved`)
+          return 0
+        }
+        return t - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [awardXP, notify, sprintActive, sprintScore, updateWs])
+
+  // Speaking & Essay Guard
+  useEffect(() => {
+    if (!speakRunning) return
+    const id = window.setInterval(() => {
+      setSpeakSec((s) => {
+        if (s <= 1) {
+          setSpeakRunning(false)
+          playBeep(ws.sound, 784, 0.2, 0.06)
+          notify('Timer finished — wrap up cleanly')
+          return 0
+        }
+        return s - 1
+      })
+    }, 1000)
+    return () => clearInterval(id)
+  }, [notify, speakRunning, ws.sound])
+
+  const essayStats = useMemo(() => {
+    const trimmed = speakText.trim()
+    const words = trimmed ? trimmed.split(/\s+/).length : 0
+    const fillers = (trimmed.match(/\b(um+|uh+|like|basically|actually|you know|literally)\b/gi) || []).length
+    const contractions = (
+      trimmed.match(
+        /\b(don't|can't|won't|isn't|aren't|wasn't|weren't|haven't|hasn't|hadn't|doesn't|didn't|wouldn't|couldn't|shouldn't|it's|i'm|you're|we're|they're|that's|there's|let's|i've|we've|they've|i'll|we'll|you'll)\b/gi
+      ) || []
+    ).length
+    return { words, fillers, contractions }
+  }, [speakText])
+
+  const activePrompt = speakTab === 'hr' ? HR_PROMPTS[topicIdx % HR_PROMPTS.length] : JAM_TOPICS[topicIdx % JAM_TOPICS.length]
+
+  const toggleMic = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) {
+      notify('Voice input works best in Chrome or Edge')
+      return
+    }
+    if (micOn && recRef.current) {
+      recRef.current.stop()
+      return
+    }
+    const rec = new SR()
+    rec.continuous = true
+    rec.interimResults = false
+    rec.lang = 'en-IN'
+    rec.onstart = () => setMicOn(true)
+    rec.onresult = (e: any) => {
+      let add = ''
+      for (let i = e.resultIndex; i < e.results.length; i++) add += e.results[i][0].transcript + ' '
+      setSpeakText((prev) => prev + add)
+    }
+    rec.onend = () => setMicOn(false)
+    rec.onerror = () => setMicOn(false)
+    recRef.current = rec
+    try {
+      rec.start()
+    } catch {}
+  }
+
+  const logSpeaking = () => {
+    const ticked = evalChecks.filter(Boolean).length
+    const entry: SpeakEntry = {
+      date: todayKey(),
+      topic: activePrompt.t,
+      words: essayStats.words,
+      fillers: essayStats.fillers,
+      contractions: essayStats.contractions,
+      score: `${ticked}/5`,
+    }
+    updateWs((prev) => ({
+      ...markActivity(prev, 2),
+      speakLog: [entry, ...prev.speakLog].slice(0, 10),
+      daily: { ...prev.daily, speakCount: prev.daily.speakCount + 1 },
+    }))
+    setEvalChecks([false, false, false, false, false])
+    awardXP(35, 15, 'speaking', undefined, true)
+    notify('Speaking session logged (+35 XP)')
+  }
+
+  // Export / Import JSON backup
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify(ws, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `placement-quest-backup-${todayKey()}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+    notify('Backup exported')
+  }
+
+  const importBackup = (file: File) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result))
+        setWs({ ...defaultWorkspace(), ...parsed })
+        notify('Backup restored successfully')
+      } catch {
+        notify('Invalid backup JSON file')
+      }
+    }
+    reader.readAsText(file)
+  }
+
+  // Computed metrics
+  const daysLeft = Math.max(0, Math.ceil((new Date('2027-02-01').getTime() - Date.now()) / 86400000))
+  const todaySolved = ws.activity[todayKey()] || 0
+  const accuracy = ws.totalAns > 0 ? Math.round((ws.totalCorrect / ws.totalAns) * 100) : 0
+  const trackCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const q of questions) counts[q.category] = (counts[q.category] || 0) + 1
+    return counts
+  }, [questions])
+
+  const dailyObjectives = [
+    { id: 'd_apt', label: 'Solve 5 Aptitude Qs', done: ws.daily.aptCount >= 5, progress: `${Math.min(5, ws.daily.aptCount)}/5`, xp: 30 },
+    { id: 'd_comm', label: 'Solve 3 Verbal / Comm Qs', done: ws.daily.commCount >= 3, progress: `${Math.min(3, ws.daily.commCount)}/3`, xp: 25 },
+    { id: 'd_core', label: 'Solve 3 Core CS / Output Qs', done: ws.daily.coreCount >= 3, progress: `${Math.min(3, ws.daily.coreCount)}/3`, xp: 25 },
+    { id: 'd_spk', label: 'Log 1 Speaking / Essay Drill', done: ws.daily.speakCount >= 1, progress: `${Math.min(1, ws.daily.speakCount)}/1`, xp: 35 },
+  ]
+
+  const heatmapDays = useMemo(() => {
+    const arr: { key: string; val: number }[] = []
+    for (let i = 27; i >= 0; i--) {
+      const d = new Date()
+      d.setDate(d.getDate() - i)
+      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      arr.push({ key: k, val: ws.activity[k] || 0 })
+    }
+    return arr
+  }, [ws.activity])
+
+  if (!authReady) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#fafafa] dark:bg-[#09090b] text-xs text-zinc-500 font-mono">
+        Loading Placement Quest v2…
+      </div>
+    )
+  }
+
+  if (!profile) return <AuthScreen onDemoLogin={handleDemoLogin} />
+
+  const viewTitles: Record<ViewId, { title: string; subtitle: string }> = {
+    overview: { title: 'Dashboard', subtitle: 'Feb 2027 Drive' },
+    analytics: { title: 'Analytics & Badges', subtitle: 'Mastery, 28-day heatmap & milestones' },
+    practice: { title: 'Practice Arena', subtitle: timedMode ? '15-Q Timed Mock Test' : 'Keys 1–4 answer · Enter next' },
+    sprint: { title: 'Mental Math Sprint', subtitle: '60-second speed round' },
+    speaking: { title: 'Speaking & Essay', subtitle: 'JAM, HR & Wipro 200–260w Guard' },
+    roadmap: { title: '3-Hour Roadmap', subtitle: 'Phase 1 to Week 5 checklist' },
+    companies: { title: 'Target Companies', subtitle: 'Late-Dec 2026 / FY27 patterns' },
+    trends: { title: 'Tech Reports & AI', subtitle: 'NASSCOM, Naukri, foundit & Deloitte (Dec 2026)' },
+    settings: { title: 'Reminders & Backup', subtitle: 'Daily targets, alerts & JSON backup' },
+  }
+
+  return (
+    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#09090b]">
+      <Sidebar
+        activeView={activeView}
+        onSelect={setActiveView}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        isDark={isDark}
+        onToggleTheme={toggleTheme}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onSignOut={handleSignOut}
+        profile={profile}
+        xp={ws.xp}
+        credits={ws.credits}
+        isLiveDb={isSupabaseConfigured && !profile.isDemo}
+      />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top bar — Linear/Vercel + all v1 pills */}
+        <header className="sticky top-0 z-20 px-6 py-2.5 border-b border-zinc-200 dark:border-zinc-800/80 bg-[#fafafa]/85 dark:bg-[#09090b]/85 backdrop-blur-md flex items-center justify-between gap-4">
+          <div className="min-w-0 flex items-baseline gap-2">
+            <h1 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+              {viewTitles[activeView].title}
+            </h1>
+            <span className="hidden sm:inline text-xs text-zinc-500 truncate">
+              · {viewTitles[activeView].subtitle}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={syncLiveData}
+              className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[11px] font-mono text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1.5"
+              title="Sync live placement data"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-blue-500' : ''}`} />
+              <span className="hidden lg:inline">{lastSyncedAt}</span>
+            </button>
+            <div className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums">
+              <Calendar className="w-3 h-3 text-zinc-400" />
+              {daysLeft} d left
+            </div>
+            <div className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums">
+              <Flame className="w-3 h-3 text-amber-500" />
+              {ws.streak} d streak
+            </div>
+            <button
+              onClick={() => updateWs((p) => ({ ...p, sound: !p.sound }))}
+              title={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
+              className="h-7 w-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 inline-flex items-center justify-center text-zinc-600 dark:text-zinc-300"
+            >
+              {ws.sound ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-400" />}
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 w-full max-w-[1060px] mx-auto px-6 py-7 space-y-6">
+          {/* DASHBOARD / OVERVIEW */}
+          {activeView === 'overview' && (
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                <div>
+                  <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                    Placement Prep Workspace
+                  </h2>
+                  <p className="text-xs text-zinc-500 mt-1">
+                    Daily 3-hour system: Coding (1.5h) · Aptitude (45m) · Core CS (30m) · Verbal (15m).
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => (ws.missedIds.length > 0 ? startTrack('missed') : notify('No missed questions yet'))}
+                    className="h-8 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 tabular-nums"
+                  >
+                    Retry Missed ( {ws.missedIds.length} )
+                  </button>
+                  <button
+                    onClick={startTimedTest}
+                    className="h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                  >
+                    Start 15-Q Timed Test
+                  </button>
+                </div>
+              </div>
+
+              {/* 4 KPI cards matching v1 */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
+                  <div className="text-[11px] font-medium text-zinc-500">Today&apos;s Target</div>
+                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                    {todaySolved} / {ws.dailyGoal}
+                  </div>
+                  <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 mt-2.5 overflow-hidden">
+                    <div
+                      className="h-full bg-blue-600 rounded-full transition-all"
+                      style={{ width: `${Math.min(100, Math.round((todaySolved / Math.max(1, ws.dailyGoal)) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
+                  <div className="text-[11px] font-medium text-zinc-500">Aptitude Accuracy</div>
+                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                    {accuracy}%
+                  </div>
+                  <div className="text-[11px] text-zinc-400 mt-1.5 font-mono">W1: 45% · W4 target: 70%</div>
+                </div>
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
+                  <div className="text-[11px] font-medium text-zinc-500">Best Combo</div>
+                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                    {ws.bestCombo}x
+                  </div>
+                  <div className="text-[11px] text-zinc-400 mt-1.5">Consecutive correct answers</div>
+                </div>
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
+                  <div className="text-[11px] font-medium text-zinc-500">Math Sprint Record</div>
+                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                    {ws.sprintBest}
+                  </div>
+                  <div className="text-[11px] text-zinc-400 mt-1.5">Solved in 60 seconds</div>
+                </div>
+              </div>
+
+              {/* 6 Practice Tracks */}
+              <div className="space-y-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Practice Tracks
+                </div>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {TRACK_CARDS.map((t) => {
+                    const Icon = TRACK_ICONS[t.id]
+                    return (
+                      <button
+                        key={t.id}
+                        onClick={() => startTrack(t.id)}
+                        className="text-left rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:border-blue-500/40 p-5 flex flex-col justify-between gap-4 transition group"
+                      >
+                        <div className="space-y-2.5">
+                          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                            <Icon className="w-4 h-4" strokeWidth={1.8} />
+                          </div>
+                          <div>
+                            <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                              {t.title}
+                            </h3>
+                            <p className="text-xs text-zinc-500 mt-1 leading-relaxed">{t.desc}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between text-xs pt-2 border-t border-zinc-100 dark:border-zinc-800/70">
+                          <span className="font-mono text-zinc-400 tabular-nums">
+                            {trackCounts[t.id] || 0} questions
+                          </span>
+                          <span className="font-medium text-blue-600 dark:text-blue-400 group-hover:translate-x-0.5 transition">
+                            Start →
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Daily Objectives */}
+              <div className="space-y-3">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  Daily Objectives
+                </div>
+                <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {dailyObjectives.map((obj) => {
+                    const claimed = ws.daily.claimed.includes(obj.id)
+                    return (
+                      <div
+                        key={obj.id}
+                        className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 flex flex-col justify-between gap-3"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between text-xs mb-1">
+                            <span className="font-mono text-zinc-400 tabular-nums">{obj.progress}</span>
+                            <span className="font-mono text-[10px] text-blue-600 dark:text-blue-400">+{obj.xp} XP</span>
+                          </div>
+                          <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100">
+                            {obj.label}
+                          </div>
+                        </div>
+                        <button
+                          disabled={!obj.done || claimed}
+                          onClick={() => {
+                            updateWs((p) => ({
+                              ...p,
+                              daily: { ...p.daily, claimed: [...p.daily.claimed, obj.id] },
+                            }))
+                            awardXP(obj.xp, 10)
+                            notify(`Claimed +${obj.xp} XP!`)
+                          }}
+                          className={`h-7 rounded-md text-[11px] font-medium transition ${
+                            claimed
+                              ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400'
+                              : obj.done
+                              ? 'bg-blue-600 hover:bg-blue-700 text-white'
+                              : 'bg-zinc-100 dark:bg-zinc-800/70 text-zinc-400 cursor-not-allowed'
+                          }`}
+                        >
+                          {claimed ? 'Claimed ✓' : obj.done ? 'Claim Reward' : 'In Progress'}
+                        </button>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ANALYTICS & BADGES */}
+          {activeView === 'analytics' && (
+            <div className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Category Mastery</h3>
+                    <p className="text-xs text-zinc-500">Target: 45% (Week 1) → 70% (Week 4)</p>
+                  </div>
+                  <div className="space-y-3">
+                    {TRACK_CARDS.map((t) => {
+                      const st = ws.catStats[t.id] || { a: 0, c: 0 }
+                      const pct = st.a > 0 ? Math.round((st.c / st.a) * 100) : 0
+                      return (
+                        <div key={t.id} className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="font-medium text-zinc-800 dark:text-zinc-200">{t.title}</span>
+                            <span className="font-mono text-zinc-500 tabular-nums">
+                              {pct}% ({st.c}/{st.a})
+                            </span>
+                          </div>
+                          <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${pct >= 70 ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">28-Day Activity</h3>
+                    <p className="text-xs text-zinc-500">Every solved question or logged drill darkens the cell.</p>
+                  </div>
+                  <div className="grid grid-cols-7 gap-2">
+                    {heatmapDays.map((d) => {
+                      const bg =
+                        d.val === 0
+                          ? 'bg-zinc-100 dark:bg-zinc-800/70'
+                          : d.val < 3
+                          ? 'bg-blue-200 dark:bg-blue-900/60'
+                          : d.val < 8
+                          ? 'bg-blue-400 dark:bg-blue-700'
+                          : 'bg-blue-600'
+                      return (
+                        <div
+                          key={d.key}
+                          title={`${d.key}: ${d.val} activities`}
+                          className={`aspect-square rounded-md ${bg} border border-zinc-200/40 dark:border-zinc-700/30`}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Milestones & Badges</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {BADGES.map((b) => {
+                    const unlocked = ws.badges.includes(b.id)
+                    return (
+                      <div
+                        key={b.id}
+                        className={`p-3.5 rounded-lg border text-center space-y-1.5 ${
+                          unlocked
+                            ? 'border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/20'
+                            : 'border-zinc-200 dark:border-zinc-800 opacity-50'
+                        }`}
+                      >
+                        <Award
+                          className={`w-5 h-5 mx-auto ${unlocked ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-400'}`}
+                        />
+                        <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{b.name}</div>
+                        <div className="text-[10px] text-zinc-500">{b.desc}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PRACTICE ARENA */}
+          {activeView === 'practice' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(['mixed', 'quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core', 'missed'] as QuestionCategory[]).map(
+                    (c) => (
+                      <button
+                        key={c}
+                        onClick={() => startTrack(c)}
+                        className={`h-7 px-3 rounded-md text-xs font-medium capitalize border transition ${
+                          !timedMode && category === c
+                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                            : 'bg-white dark:bg-[#111113] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                        }`}
+                      >
+                        {c === 'core' ? 'Core CS' : c === 'missed' ? `Missed (${ws.missedIds.length})` : c}
+                      </button>
+                    )
+                  )}
+                </div>
+                {timedMode && (
+                  <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 tabular-nums">
+                    {String(Math.floor(timedSec / 60)).padStart(2, '0')}:{String(timedSec % 60).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+
+              {filteredQs.length === 0 ? (
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-10 text-center text-sm text-zinc-500">
+                  No missed questions in this bucket. Great job!
+                </div>
+              ) : (
+                currentQ && (
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 space-y-5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono text-blue-600 dark:text-blue-400 font-medium">
+                        {currentQ.tag}
+                      </span>
+                      <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
+                        {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
+                        <span>
+                          {(qIdx % filteredQs.length) + 1} / {filteredQs.length}
+                        </span>
+                      </div>
+                    </div>
+
+                    <p className="text-base font-medium leading-relaxed text-zinc-950 dark:text-zinc-50">
+                      {currentQ.prompt}
+                    </p>
+
+                    <div className="space-y-2">
+                      {currentQ.options.map((opt, idx) => {
+                        const chosen = selectedOpt === idx
+                        const isRight = idx === currentQ.answer_index
+                        let cls =
+                          'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40'
+                        if (selectedOpt !== null) {
+                          if (isRight)
+                            cls =
+                              'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                          else if (chosen)
+                            cls =
+                              'border-rose-500/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200'
+                          else cls = 'border-zinc-200/60 dark:border-zinc-800/60 opacity-50'
+                        }
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => answerQuestion(idx)}
+                            className={`w-full text-left px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 transition ${cls}`}
+                          >
+                            <span className="flex items-center gap-3">
+                              <span className="kbd">{idx + 1}</span>
+                              <span>{opt}</span>
+                            </span>
+                            {selectedOpt !== null && isRight && (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            )}
+                            {selectedOpt !== null && chosen && !isRight && (
+                              <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+
+                    {selectedOpt !== null && (
+                      <div className="pt-2 space-y-4">
+                        <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                          <span className="font-semibold text-zinc-950 dark:text-zinc-50">Explanation: </span>
+                          {currentQ.explanation}
+                        </div>
+                        <div className="flex justify-end">
+                          <button
+                            onClick={nextQuestion}
+                            className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-2"
+                          >
+                            Next Question <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )
+              )}
+            </div>
+          )}
+
+          {/* MATH SPRINT */}
+          {activeView === 'sprint' && (
+            <div className="max-w-lg mx-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-8 text-center space-y-6">
+              <div className="flex items-center justify-between text-xs font-mono text-zinc-500 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {ws.sprintBest}
+                </span>
+                <span>Time: {sprintTime}s</span>
+                <span>Score: {sprintScore}</span>
+              </div>
+              {sprintActive ? (
+                <div className="space-y-4 py-4">
+                  <div className="text-4xl font-mono font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-zinc-50">
+                    {sprintQ.a} {sprintQ.op} {sprintQ.b}
+                  </div>
+                  <input
+                    ref={sprintInputRef}
+                    type="number"
+                    value={sprintInput}
+                    onChange={(e) => {
+                      const val = e.target.value
+                      setSprintInput(val)
+                      if (Number(val) === sprintQ.ans && val.trim() !== '') {
+                        setSprintScore((s) => s + 1)
+                        setSprintInput('')
+                        playBeep(ws.sound, 659, 0.08, 0.04)
+                        makeSprintQ()
+                      }
+                    }}
+                    placeholder="Type answer…"
+                    className="w-44 h-12 mx-auto text-center text-2xl font-mono rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-500/40 tabular-nums"
+                  />
+                </div>
+              ) : (
+                <div className="py-6 space-y-4">
+                  <div className="text-lg font-medium text-zinc-900 dark:text-zinc-100">60-Second Mental Math Drill</div>
+                  <p className="text-xs text-zinc-500">
+                    Train speed for TCS NQT &amp; Wipro where only an on-screen calculator is allowed.
+                  </p>
+                  <button
+                    onClick={() => {
+                      setSprintScore(0)
+                      setSprintTime(60)
+                      setSprintInput('')
+                      makeSprintQ()
+                      setSprintActive(true)
+                      setTimeout(() => sprintInputRef.current?.focus(), 20)
+                    }}
+                    className="h-9 px-5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium inline-flex items-center gap-2"
+                  >
+                    <Play className="w-3.5 h-3.5" /> Start Sprint
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* SPEAKING & WIPRO ESSAY GUARD */}
+          {activeView === 'speaking' && (
+            <div className="space-y-4">
+              <div className="flex gap-1.5">
+                {[
+                  { id: 'jam' as const, label: 'JAM Topics' },
+                  { id: 'hr' as const, label: 'HR Interview Prompts' },
+                  { id: 'essay' as const, label: 'Wipro 20m Essay' },
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      setSpeakTab(tab.id)
+                      setTopicIdx(0)
+                      if (tab.id === 'essay') setSpeakSec(1200)
+                      else setSpeakSec(60)
+                    }}
+                    className={`h-7 px-3 rounded-md text-xs font-medium border ${
+                      speakTab === tab.id
+                        ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                        : 'bg-white dark:bg-[#111113] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                        {speakTab === 'hr' ? 'HR Prompt' : speakTab === 'essay' ? 'Wipro Formal Essay' : 'JAM Topic'}
+                      </span>
+                      <h3 className="text-base font-medium text-zinc-950 dark:text-zinc-50 mt-0.5">
+                        {activePrompt.t}
+                      </h3>
+                      <p className="text-xs text-zinc-500 mt-1">{activePrompt.tip}</p>
+                    </div>
+                    <button
+                      onClick={() => setTopicIdx((i) => i + 1)}
+                      className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-xs shrink-0"
+                    >
+                      Next Prompt
+                    </button>
+                  </div>
+
+                  <textarea
+                    value={speakText}
+                    onChange={(e) => setSpeakText(e.target.value)}
+                    rows={8}
+                    placeholder="Draft your Wipro 20-minute formal essay or speak with the live filler detector…"
+                    className="w-full rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  />
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums">
+                    <div className="flex items-center gap-3">
+                      <span>Words: <strong>{essayStats.words}</strong></span>
+                      <span
+                        className={
+                          essayStats.words >= 200 && essayStats.words <= 260
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : essayStats.words > 260
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-amber-600 dark:text-amber-400'
+                        }
+                      >
+                        {essayStats.words === 0
+                          ? 'Wipro target: 200–260w'
+                          : essayStats.words < 200
+                          ? `${200 - essayStats.words}w short`
+                          : essayStats.words <= 260
+                          ? 'In Wipro range ✓'
+                          : `${essayStats.words - 260}w over`}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span>Fillers: <strong className="text-amber-500">{essayStats.fillers}</strong></span>
+                      <span>
+                        Contractions:{' '}
+                        <strong className={essayStats.contractions > 0 ? 'text-rose-500' : 'text-emerald-500'}>
+                          {essayStats.contractions}
+                        </strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                  <div className="text-center py-3 rounded-lg border border-zinc-100 dark:border-zinc-800/80 bg-zinc-50 dark:bg-zinc-950 font-mono text-3xl font-semibold tabular-nums">
+                    {String(Math.floor(speakSec / 60)).padStart(2, '0')}:{String(speakSec % 60).padStart(2, '0')}
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {[{ label: '30s', sec: 30 }, { label: '1m JAM', sec: 60 }, { label: '20m', sec: 1200 }].map((p) => (
+                      <button
+                        key={p.label}
+                        onClick={() => { setSpeakSec(p.sec); setSpeakRunning(true) }}
+                        className="h-7 rounded-md border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium"
+                      >
+                        {p.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setSpeakRunning((r) => !r)}
+                      className="flex-1 h-8 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium"
+                    >
+                      {speakRunning ? 'Pause' : 'Start'}
+                    </button>
+                    <button
+                      onClick={() => { setSpeakRunning(false); setSpeakSec(60) }}
+                      className="h-8 w-8 rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-500"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <button
+                    onClick={toggleMic}
+                    className={`w-full h-8 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-2 ${
+                      micOn ? 'border-rose-500/50 bg-rose-50 dark:bg-rose-950/30 text-rose-500' : 'border-zinc-200 dark:border-zinc-800'
+                    }`}
+                  >
+                    {micOn ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
+                    {micOn ? 'Stop Mic' : 'Start Mic Detector'}
+                  </button>
+
+                  <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/70 space-y-1.5">
+                    <div className="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300">Evaluation Checklist</div>
+                    {[
+                      'Clear opening sentence',
+                      'Clean structure (Intro → Points → Wrap)',
+                      'Calm pace, minimal fillers',
+                      'Natural delivery',
+                      'No contractions (Wipro essay)',
+                    ].map((label, idx) => (
+                      <label key={label} className="flex items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={evalChecks[idx]}
+                          onChange={(e) => {
+                            const next = [...evalChecks]
+                            next[idx] = e.target.checked
+                            setEvalChecks(next)
+                          }}
+                          className="accent-blue-600"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={logSpeaking}
+                    className="w-full h-9 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Log Session (+35 XP)
+                  </button>
+                </div>
+              </div>
+
+              {ws.speakLog.length > 0 && (
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5">
+                  <h3 className="text-sm font-semibold mb-3">Recent Speaking &amp; Essay Log</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-zinc-100 dark:border-zinc-800">
+                        <tr>
+                          <th className="pb-2">Date</th>
+                          <th className="pb-2">Topic</th>
+                          <th className="pb-2">Words</th>
+                          <th className="pb-2">Fillers</th>
+                          <th className="pb-2">Contractions</th>
+                          <th className="pb-2">Checklist</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60 font-mono tabular-nums">
+                        {ws.speakLog.map((s, i) => (
+                          <tr key={i}>
+                            <td className="py-2 text-zinc-400">{s.date}</td>
+                            <td className="py-2 font-sans text-zinc-800 dark:text-zinc-200">{s.topic}</td>
+                            <td className="py-2">{s.words}</td>
+                            <td className="py-2 text-amber-500">{s.fillers}</td>
+                            <td className="py-2">{s.contractions}</td>
+                            <td className="py-2 text-blue-600 dark:text-blue-400">{s.score}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* 3-HOUR ROADMAP */}
+          {activeView === 'roadmap' && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                {DEFAULT_ROADMAP.map((task) => {
+                  const done = ws.roadmapDone.includes(task.id)
+                  return (
+                    <button
+                      key={task.id}
+                      onClick={() =>
+                        updateWs((p) => ({
+                          ...p,
+                          roadmapDone: done ? p.roadmapDone.filter((id) => id !== task.id) : [...p.roadmapDone, task.id],
+                        }))
+                      }
+                      className="w-full text-left px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-zinc-50/70 dark:hover:bg-zinc-900/50 transition"
+                    >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
+                            done ? 'bg-blue-600 border-blue-600 text-white' : 'border-zinc-300 dark:border-zinc-700'
+                          }`}
+                        >
+                          {done && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                        </span>
+                        <div>
+                          <div className={`text-sm font-medium ${done ? 'line-through text-zinc-400' : 'text-zinc-950 dark:text-zinc-50'}`}>
+                            {task.title}
+                          </div>
+                          <div className="text-xs text-zinc-500 mt-0.5">{task.detail}</div>
+                        </div>
+                      </div>
+                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">{task.phase}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold">Placement Officer Message Template</h3>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard?.writeText(PLACEMENT_OFFICER_MSG)
+                      notify('Copied Placement Officer message')
+                    }}
+                    className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Copy className="w-3 h-3" /> Copy
+                  </button>
+                </div>
+                <pre className="text-xs font-sans whitespace-pre-wrap text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-950 p-3.5 rounded-lg border border-zinc-200/70 dark:border-zinc-800">
+                  {PLACEMENT_OFFICER_MSG}
+                </pre>
+              </div>
+            </div>
+          )}
+
+          {/* TARGET COMPANIES */}
+          {activeView === 'companies' && (
+            <div className="grid md:grid-cols-2 gap-3.5">
+              {companies.map((c) => (
+                <div
+                  key={c.slug}
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">{c.name}</h3>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        {c.tier}
+                      </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 leading-relaxed">{c.rounds}</p>
+                    <div className="text-[11px] font-mono text-zinc-700 dark:text-zinc-300">{c.compensation}</div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/70">
+                    <div className="flex flex-wrap gap-1">
+                      {c.key_focus.slice(0, 3).map((tag) => (
+                        <span key={tag} className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <button
+                      onClick={() => (c.slug === 'wipro' ? (setSpeakTab('essay'), setActiveView('speaking')) : startTrack('core'))}
+                      className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline shrink-0"
+                    >
+                      Drill →
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TECH REPORTS & AI */}
+          {activeView === 'trends' && (
+            <div className="space-y-4">
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Skill Demand per 1,000 Postings</h3>
+                    <p className="text-xs text-zinc-500">NASSCOM India AI/ML Talent Landscape (Dec 2026)</p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {SKILL_DEMAND.map((s) => (
+                      <div key={s.name} className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-xs">
+                        <span className="font-medium text-zinc-700 dark:text-zinc-300">{s.name}</span>
+                        <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                          <div className="h-full bg-blue-600 rounded-full" style={{ width: `${Math.round((s.value / s.max) * 100)}%` }} />
+                        </div>
+                        <span className="text-right font-mono text-zinc-500 tabular-nums">{s.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-3">
+                  <div>
+                    <h3 className="text-sm font-semibold">Top AI-Led Fresher Roles (India)</h3>
+                    <p className="text-xs text-zinc-500">foundit Insights Tracker · Share of AI fresher postings</p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {AI_FRESHER_ROLES.map((r) => (
+                      <div key={r.role} className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-xs">
+                        <span className="font-medium text-zinc-700 dark:text-zinc-300">{r.role}</span>
+                        <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                          <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.round((r.share / 30) * 100)}%` }} />
+                        </div>
+                        <span className="text-right font-mono text-zinc-500 tabular-nums">{r.share}%</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-3.5">
+                {trends.map((t) => (
+                  <div key={t.id} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 flex flex-col justify-between gap-3">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{t.category}</span>
+                        {t.metric_value && (
+                          <span className="text-[11px] font-mono font-medium text-blue-600 dark:text-blue-400 tabular-nums">
+                            {t.metric_value}
+                          </span>
+                        )}
+                      </div>
+                      <h4 className="text-sm font-medium text-zinc-950 dark:text-zinc-50">{t.title}</h4>
+                      <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">{t.summary}</p>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-zinc-100 dark:border-zinc-800/70">
+                      <span className="font-mono">{t.source_name}</span>
+                      {t.source_url && (
+                        <a href={t.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100">
+                          Source <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* REMINDERS & BACKUP */}
+          {activeView === 'settings' && (
+            <div className="grid md:grid-cols-2 gap-4">
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold">Daily Reminder</h3>
+                  <p className="text-xs text-zinc-500">Alerts you if today&apos;s question target isn&apos;t finished.</p>
+                </div>
+                <div className="space-y-3 max-w-xs">
+                  <label className="block">
+                    <span className="text-xs font-medium block mb-1">Daily Goal (questions)</span>
+                    <input
+                      type="number"
+                      min={3}
+                      max={100}
+                      value={ws.dailyGoal}
+                      onChange={(e) => updateWs((p) => ({ ...p, dailyGoal: Math.max(3, Number(e.target.value) || 15) }))}
+                      className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="text-xs font-medium block mb-1">Reminder Time</span>
+                    <input
+                      type="time"
+                      value={ws.reminderTime}
+                      onChange={(e) => updateWs((p) => ({ ...p, reminderTime: e.target.value }))}
+                      className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm"
+                    />
+                  </label>
+                  <label className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={ws.reminderEnabled}
+                      onChange={(e) => updateWs((p) => ({ ...p, reminderEnabled: e.target.checked }))}
+                      className="accent-blue-600"
+                    />
+                    Enable reminder banner &amp; browser alerts
+                  </label>
+                  <button
+                    onClick={() => notify(`Preferences saved (Goal: ${ws.dailyGoal} Qs at ${ws.reminderTime})`)}
+                    className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                  >
+                    Save Preferences
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-5">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-semibold">Backup &amp; Restore</h3>
+                  <p className="text-xs text-zinc-500">Export or restore all XP, streaks, badges, logs &amp; checklist data as JSON.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={exportBackup}
+                      className="h-8 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium inline-flex items-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" /> Export Backup (.json)
+                    </button>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="h-8 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium inline-flex items-center gap-1.5"
+                    >
+                      <Upload className="w-3.5 h-3.5" /> Import Backup
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const f = e.target.files?.[0]
+                        if (f) importBackup(f)
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+                  <h4 className="text-xs font-semibold text-rose-600 dark:text-rose-400">Reset Workspace</h4>
+                  <p className="text-xs text-zinc-500">Clears all local XP, streaks, missed questions, and checklist progress.</p>
+                  <button
+                    onClick={() => {
+                      if (window.confirm('Reset all local Placement Quest v2 progress?')) {
+                        setWs(defaultWorkspace())
+                        notify('Workspace reset')
+                      }
+                    }}
+                    className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Reset All Progress
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={setActiveView}
+        onToggleTheme={toggleTheme}
+        onSync={syncLiveData}
+        onSignOut={handleSignOut}
+        isDark={isDark}
+      />
+
+      {toast && (
+        <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-lg text-xs font-medium text-zinc-900 dark:text-zinc-100">
+          {toast}
+        </div>
+      )}
+    </div>
+  )
+}
