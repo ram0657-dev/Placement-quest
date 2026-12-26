@@ -7,6 +7,7 @@ export type ViewId =
   | 'roadmap'
   | 'companies'
   | 'trends'
+  | 'profile'
   | 'settings'
 
 export type QuestionCategory =

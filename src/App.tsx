@@ -14,16 +14,20 @@ import {
   Flame,
   GitBranch,
   Languages,
+  LogOut,
+  Mail,
   Mic,
   MicOff,
   PenTool,
   Play,
   RefreshCw,
   RotateCcw,
+  Save,
   Sparkles,
   Trash2,
   Trophy,
   Upload,
+  User,
   Volume2,
   VolumeX,
   XCircle,
@@ -189,6 +193,19 @@ export default function App() {
   const [evalChecks, setEvalChecks] = useState<boolean[]>([false, false, false, false, false])
   const recRef = useRef<any>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  // Profile editor state
+  const [profName, setProfName] = useState('')
+  const [profCollege, setProfCollege] = useState('')
+  const [profDate, setProfDate] = useState('2027-02-01')
+  const [savingProf, setSavingProf] = useState(false)
+
+  useEffect(() => {
+    if (!profile) return
+    setProfName(profile.display_name || '')
+    setProfCollege(profile.college || 'SNIST, Hyderabad')
+    setProfDate(profile.target_drive_date || '2027-02-01')
+  }, [profile])
 
   const notify = useCallback((msg: string) => {
     setToast(msg)
@@ -357,6 +374,43 @@ export default function App() {
     }
     localStorage.removeItem('pq_v2_demo_profile')
     setProfile(null)
+  }
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!profile) return
+    const nextName = profName.trim() || profile.display_name
+    const nextCollege = profCollege.trim() || 'SNIST, Hyderabad'
+    const nextDate = profDate || '2027-02-01'
+    setSavingProf(true)
+    try {
+      if (isSupabaseConfigured && supabase && !profile.isDemo) {
+        const { error } = await supabase
+          .from('profiles')
+          .update({
+            display_name: nextName,
+            college: nextCollege,
+            target_drive_date: nextDate,
+          })
+          .eq('id', profile.id)
+        if (error) throw error
+      }
+      const updated: UserProfile = {
+        ...profile,
+        display_name: nextName,
+        college: nextCollege,
+        target_drive_date: nextDate,
+      }
+      setProfile(updated)
+      if (profile.isDemo) {
+        localStorage.setItem('pq_v2_demo_profile', JSON.stringify(updated))
+      }
+      notify('Profile updated')
+    } catch {
+      notify('Could not save profile — please try again')
+    } finally {
+      setSavingProf(false)
+    }
   }
 
   const markActivity = (prev: LocalWorkspaceState, units = 1): LocalWorkspaceState => {
@@ -641,7 +695,8 @@ export default function App() {
   }
 
   // Computed metrics
-  const daysLeft = Math.max(0, Math.ceil((new Date('2027-02-01').getTime() - Date.now()) / 86400000))
+  const targetDriveDate = profile?.target_drive_date || '2027-02-01'
+  const daysLeft = Math.max(0, Math.ceil((new Date(targetDriveDate).getTime() - Date.now()) / 86400000))
   const todaySolved = ws.activity[todayKey()] || 0
   const accuracy = ws.totalAns > 0 ? Math.round((ws.totalCorrect / ws.totalAns) * 100) : 0
   const trackCounts = useMemo(() => {
@@ -687,6 +742,7 @@ export default function App() {
     roadmap: { title: '3-Hour Roadmap', subtitle: 'Phase 1 to Week 5 checklist' },
     companies: { title: 'Target Companies', subtitle: 'Late-Dec 2026 / FY27 patterns' },
     trends: { title: 'Tech Reports & AI', subtitle: 'NASSCOM, Naukri, foundit & Deloitte (Dec 2026)' },
+    profile: { title: 'Profile', subtitle: 'Account, college & target drive date' },
     settings: { title: 'Reminders & Backup', subtitle: 'Daily targets, alerts & JSON backup' },
   }
 
@@ -1515,6 +1571,172 @@ export default function App() {
               </div>
             </div>
           )}
+
+          {/* PROFILE */}
+          {activeView === 'profile' && (() => {
+            const lvl = calcLevel(ws.xp)
+            const pct = Math.min(100, Math.round((lvl.rem / lvl.need) * 100))
+            const initials = (profile.display_name || 'PQ')
+              .split(' ')
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((s) => s[0].toUpperCase())
+              .join('')
+            return (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-600 text-white font-semibold text-lg flex items-center justify-center shrink-0">
+                      {initials}
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 truncate">
+                          {profile.display_name}
+                        </h2>
+                        <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                          isSupabaseConfigured && !profile.isDemo
+                            ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                            : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        }`}>
+                          <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                          {isSupabaseConfigured && !profile.isDemo ? 'Supabase Synced' : 'Local Preview'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="w-3 h-3" /> {profile.email}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <User className="w-3 h-3" /> {profile.college || 'SNIST, Hyderabad'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="sm:w-56 space-y-1.5 shrink-0">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-medium text-zinc-900 dark:text-zinc-100">{lvl.rank}</span>
+                      <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">Lv {lvl.level}</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                      <div className="h-full bg-blue-600 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                    </div>
+                    <div className="text-[10px] font-mono text-zinc-400 tabular-nums">
+                      {lvl.rem} / {lvl.need} XP to next level
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                  {[
+                    { label: 'Total XP', value: ws.xp.toLocaleString() },
+                    { label: 'Credits', value: ws.credits.toLocaleString() },
+                    { label: 'Streak', value: `${ws.streak} d` },
+                    { label: 'Solved', value: ws.totalAns.toLocaleString() },
+                    { label: 'Accuracy', value: `${accuracy}%` },
+                    { label: 'Badges', value: `${ws.badges.length}/${BADGES.length}` },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4"
+                    >
+                      <div className="text-[11px] text-zinc-500">{stat.label}</div>
+                      <div className="text-lg font-semibold font-mono tabular-nums text-zinc-950 dark:text-zinc-50 mt-1">
+                        {stat.value}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid md:grid-cols-[1.5fr_1fr] gap-4">
+                  <form
+                    onSubmit={handleSaveProfile}
+                    className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4"
+                  >
+                    <div>
+                      <h3 className="text-sm font-semibold">Edit Profile</h3>
+                      <p className="text-xs text-zinc-500">Update your display details and campus drive countdown date.</p>
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-3">
+                      <label className="block">
+                        <span className="text-xs font-medium block mb-1">Display Name</span>
+                        <input
+                          type="text"
+                          value={profName}
+                          onChange={(e) => setProfName(e.target.value)}
+                          placeholder="Abhiram Krishna"
+                          className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-medium block mb-1">Target Drive Date</span>
+                        <input
+                          type="date"
+                          value={profDate}
+                          onChange={(e) => setProfDate(e.target.value)}
+                          className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                        />
+                      </label>
+                    </div>
+                    <label className="block">
+                      <span className="text-xs font-medium block mb-1">College / University</span>
+                      <input
+                        type="text"
+                        value={profCollege}
+                        onChange={(e) => setProfCollege(e.target.value)}
+                        placeholder="SNIST, Hyderabad"
+                        className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                      />
+                    </label>
+                    <div className="flex items-center justify-between gap-3 pt-1">
+                      <span className="text-[11px] font-mono text-zinc-400">
+                        {daysLeft} days until target drive
+                      </span>
+                      <button
+                        type="submit"
+                        disabled={savingProf}
+                        className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                      >
+                        <Save className="w-3.5 h-3.5" />
+                        {savingProf ? 'Saving…' : 'Save Profile'}
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 flex flex-col justify-between gap-4">
+                    <div className="space-y-2">
+                      <h3 className="text-sm font-semibold">Account</h3>
+                      <p className="text-xs text-zinc-500 leading-relaxed">
+                        {isSupabaseConfigured && !profile.isDemo
+                          ? 'Signed in with Supabase. Your display name, college, and target drive date sync to your cloud profile.'
+                          : 'Running in Local Preview mode. Profile edits save locally in this browser.'}
+                      </p>
+                      <div className="pt-2 space-y-1.5 text-xs text-zinc-500">
+                        <div className="flex items-center justify-between">
+                          <span>Best Combo</span>
+                          <span className="font-mono text-zinc-900 dark:text-zinc-100">{ws.bestCombo}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Math Sprint Best</span>
+                          <span className="font-mono text-zinc-900 dark:text-zinc-100">{ws.sprintBest}</span>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span>Roadmap Done</span>
+                          <span className="font-mono text-zinc-900 dark:text-zinc-100">{ws.roadmapDone.length}/{DEFAULT_ROADMAP.length}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      onClick={handleSignOut}
+                      className="w-full h-9 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-medium text-rose-600 dark:text-rose-400 inline-flex items-center justify-center gap-1.5 transition"
+                    >
+                      <LogOut className="w-3.5 h-3.5" /> Sign Out
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
 
           {/* REMINDERS & BACKUP */}
           {activeView === 'settings' && (

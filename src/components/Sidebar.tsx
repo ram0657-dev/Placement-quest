@@ -9,6 +9,7 @@ import {
   Building2,
   TrendingUp,
   CheckSquare,
+  User,
   Settings,
   PanelLeftClose,
   PanelLeftOpen,
@@ -44,6 +45,7 @@ const NAV_ITEMS: { id: ViewId; label: string; icon: React.ComponentType<any>; se
   { id: 'roadmap', label: '3-Hour Roadmap', icon: CheckSquare, section: 'Drive Plan' },
   { id: 'companies', label: 'Target Companies', icon: Building2, section: 'Drive Plan' },
   { id: 'trends', label: 'Tech Reports & AI', icon: TrendingUp, section: 'Drive Plan' },
+  { id: 'profile', label: 'Profile', icon: User, section: 'System' },
   { id: 'settings', label: 'Reminders & Backup', icon: Settings, section: 'System' },
 ]
 
@@ -169,7 +171,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {!collapsed && (
-          <div className="rounded-lg p-2.5 bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+          <button
+            onClick={() => onSelect('profile')}
+            title="Open Profile"
+            className="w-full text-left rounded-lg p-2.5 bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700 transition space-y-1.5"
+          >
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate">{lvl.rank}</span>
               <span className="font-mono text-blue-600 dark:text-blue-400 font-semibold">Lv {lvl.level}</span>
@@ -181,7 +187,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <span>{lvl.rem} / {lvl.need} XP</span>
               <span>{credits} credits</span>
             </div>
-          </div>
+          </button>
         )}
 
         <div className={`flex items-center ${collapsed ? 'flex-col gap-1.5' : 'justify-between px-1'}`}>
