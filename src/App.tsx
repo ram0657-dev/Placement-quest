@@ -34,6 +34,7 @@ import {
 } from 'lucide-react'
 import { AuthScreen } from './components/AuthScreen'
 import { CommandPalette } from './components/CommandPalette'
+import { ErrorAnalysis } from './components/ErrorAnalysis'
 import { Sidebar } from './components/Sidebar'
 import {
   AI_FRESHER_ROLES,
@@ -52,9 +53,12 @@ import {
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type {
   CompanyPattern,
+  DifficultyLevel,
+  ErrorType,
   LocalWorkspaceState,
   PlacementTrend,
   Question,
+  QuestionAttempt,
   QuestionCategory,
   SpeakEntry,
   UserProfile,
@@ -62,6 +66,13 @@ import type {
 } from './types'
 
 const STORAGE_KEY = 'pq_v2_full_state'
+
+const PHASE_META: Record<DifficultyLevel, { short: string; label: string; targetSec: number }> = {
+  1: { short: 'P1 · Foundation', label: 'Phase 1 · Foundation', targetSec: 45 },
+  2: { short: 'P2 · Standard', label: 'Phase 2 · Standard', targetSec: 60 },
+  3: { short: 'P3 · Hard', label: 'Phase 3 · Hard', targetSec: 75 },
+  4: { short: 'P4 · Elite', label: 'Phase 4 · Elite', targetSec: 90 },
+}
 
 function getLast5AM(now = Date.now()) {
   const d = new Date(now)
@@ -184,6 +195,11 @@ export default function App() {
   const [syncing, setSyncing] = useState(false)
   const [lastSyncedAt, setLastSyncedAt] = useState('Dec 25, 2026')
 
+  const notify = useCallback((msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => setToast(null), 2600)
+  }, [])
+
   // Live DB data
   const [companies, setCompanies] = useState<CompanyPattern[]>(COMPANY_PATTERNS)
   const [trends, setTrends] = useState<PlacementTrend[]>(PLACEMENT_TRENDS)
@@ -200,10 +216,155 @@ export default function App() {
   const [timedSec, setTimedSec] = useState(0)
   const [timedList, setTimedList] = useState<Question[]>([])
 
+  // AI Engine, Phase Difficulty & Error Track Analysis state
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(2)
+  const [aiLoading, setAiLoading] = useState(false)
+  const [aiStatus, setAiStatus] = useState<'idle' | 'live' | 'cached' | 'fallback'>('idle')
+  const [attempts, setAttempts] = useState<QuestionAttempt[]>([])
+  const [loadingAttempts, setLoadingAttempts] = useState(false)
+  const [lastAttemptMeta, setLastAttemptMeta] = useState<{ secs: number; errorType: ErrorType | null } | null>(null)
+  const qStartRef = useRef<number>(Date.now())
+
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 30000)
     return () => clearInterval(id)
   }, [])
+
+  // Auto-reset question timer whenever a new question appears
+  useEffect(() => {
+    if (selectedOpt === null) qStartRef.current = Date.now()
+  }, [qIdx, category, selectedOpt, activeView])
+
+  // Load saved attempts & today's AI questions from Supabase on login
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !profile || profile.isDemo) return
+    setLoadingAttempts(true)
+    const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+    Promise.all([
+      supabase
+        .from('question_attempts')
+        .select('*')
+        .eq('user_id', profile.id)
+        .order('attempted_at', { ascending: false })
+        .limit(120),
+      supabase
+        .from('daily_ai_questions')
+        .select('*')
+        .eq('user_id', profile.id)
+        .eq('day_key', dayKey),
+    ])
+      .then(([attRes, aiRes]) => {
+        if (attRes.data) setAttempts(attRes.data as QuestionAttempt[])
+        if (aiRes.data?.length) {
+          const cachedQs: Question[] = []
+          for (const row of aiRes.data) {
+            if (Array.isArray(row.questions)) cachedQs.push(...row.questions)
+          }
+          if (cachedQs.length > 0) {
+            setQuestions((prev) => {
+              const seen = new Set(prev.map((q) => q.id))
+              return [...cachedQs.filter((q) => !seen.has(q.id)), ...prev]
+            })
+            setAiStatus('cached')
+          }
+        }
+      })
+      .finally(() => setLoadingAttempts(false))
+  }, [profile])
+
+  // Compute weak tags from attempts so Gemini targets the student's errors
+  const weakTags = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const a of attempts) {
+      if (!a.is_correct && a.tag) counts[a.tag] = (counts[a.tag] || 0) + 1
+    }
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([tag]) => tag)
+  }, [attempts])
+
+  const generateAIQuestions = useCallback(
+    async (targetCat: QuestionCategory, diff: DifficultyLevel, forceNew = false) => {
+      const cat = targetCat === 'missed' ? 'mixed' : targetCat
+      const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+      setAiLoading(true)
+      try {
+        if (!forceNew && isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+          const { data } = await supabase
+            .from('daily_ai_questions')
+            .select('questions')
+            .eq('user_id', profile.id)
+            .eq('day_key', dayKey)
+            .eq('category', cat)
+            .eq('difficulty', diff)
+            .maybeSingle()
+          if (data?.questions?.length) {
+            setQuestions((prev) => {
+              const seen = new Set(prev.map((q) => q.id))
+              return [...(data.questions as Question[]).filter((q) => !seen.has(q.id)), ...prev]
+            })
+            setAiStatus('cached')
+            notify('Loaded today’s unique AI set')
+            return
+          }
+        }
+
+        const res = await fetch('/api/generate-questions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            category: cat,
+            difficulty: diff,
+            count: 8,
+            dayKey,
+            userSeed: profile?.id || 'guest',
+            weakTags,
+            existingPrompts: attempts.slice(0, 8).map((a) => a.prompt),
+          }),
+        })
+        const data = await res.json()
+        if (!res.ok || !Array.isArray(data.questions) || data.questions.length === 0) {
+          setAiStatus('fallback')
+          notify(data?.error ? `AI offline: ${data.error}` : 'Using local question bank')
+          return
+        }
+
+        const fresh = data.questions as Question[]
+        setQuestions((prev) => {
+          const seen = new Set(prev.map((q) => q.id))
+          return [...fresh.filter((q) => !seen.has(q.id)), ...prev]
+        })
+        setQIdx(0)
+        setSelectedOpt(null)
+        setHeldQ(null)
+        setAiStatus('live')
+        notify(`Generated ${fresh.length} fresh AI questions (${PHASE_META[diff].short})`)
+
+        if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+          supabase
+            .from('daily_ai_questions')
+            .upsert(
+              {
+                user_id: profile.id,
+                day_key: dayKey,
+                category: cat,
+                difficulty: diff,
+                questions: fresh,
+              },
+              { onConflict: 'user_id,day_key,category,difficulty' }
+            )
+            .then(() => {})
+        }
+      } catch {
+        setAiStatus('fallback')
+        notify('AI endpoint unavailable — using local bank')
+      } finally {
+        setAiLoading(false)
+      }
+    },
+    [attempts, notify, profile, weakTags]
+  )
 
   // Math Sprint
   const [sprintActive, setSprintActive] = useState(false)
@@ -265,11 +426,6 @@ export default function App() {
     }, 800)
     return () => window.clearTimeout(timer)
   }, [ws, profile])
-
-  const notify = useCallback((msg: string) => {
-    setToast(msg)
-    window.setTimeout(() => setToast(null), 2600)
-  }, [])
 
   // Persist workspace state cleanly
   useEffect(() => {
@@ -620,7 +776,64 @@ export default function App() {
       const nextCombo = ok ? combo + 1 : 0
       setCombo(nextCombo)
 
+      const timeTakenMs = Math.max(500, Date.now() - qStartRef.current)
+      const secs = Math.round(timeTakenMs / 1000)
+      const qDiff: DifficultyLevel = currentQ.difficulty || difficulty
+      const targetSec = PHASE_META[qDiff].targetSec
+      let errorType: ErrorType | null = null
+      if (!ok) {
+        if (secs < 12) errorType = 'rushed'
+        else if (secs > targetSec) errorType = 'time_pressure'
+        else if (qDiff >= 3 || ws.missedIds.includes(currentQ.id)) errorType = 'concept_gap'
+        else errorType = 'careless'
+      }
+      setLastAttemptMeta({ secs, errorType })
+
       playBeep(ws.sound, ok ? 659 : 220, ok ? 0.14 : 0.18, 0.05)
+
+      const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+      const attemptRow: QuestionAttempt = {
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        question_id: currentQ.id,
+        category: currentQ.category,
+        tag: currentQ.tag,
+        difficulty: qDiff,
+        prompt: currentQ.prompt,
+        options: currentQ.options,
+        answer_index: currentQ.answer_index,
+        selected_index: idx,
+        is_correct: ok,
+        time_taken_ms: timeTakenMs,
+        error_type: errorType,
+        explanation: currentQ.explanation,
+        day_key: dayKey,
+        source: currentQ.source || 'bank',
+        attempted_at: new Date().toISOString(),
+      }
+      setAttempts((prev) => [attemptRow, ...prev].slice(0, 120))
+
+      if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+        supabase
+          .from('question_attempts')
+          .insert({
+            user_id: profile.id,
+            question_id: currentQ.id,
+            category: currentQ.category,
+            tag: currentQ.tag,
+            difficulty: qDiff,
+            prompt: currentQ.prompt,
+            options: currentQ.options,
+            answer_index: currentQ.answer_index,
+            selected_index: idx,
+            is_correct: ok,
+            time_taken_ms: timeTakenMs,
+            error_type: errorType,
+            explanation: currentQ.explanation,
+            day_key: dayKey,
+            source: currentQ.source || 'bank',
+          })
+          .then(() => {})
+      }
 
       updateWs((prev) => {
         const next = markActivity(prev, 1)
@@ -651,9 +864,9 @@ export default function App() {
         }
       })
 
-      awardXP(ok ? 20 : 5, ok ? 10 : 2, currentQ.category, currentQ.id, ok)
+      awardXP(ok ? 15 + qDiff * 5 : 5, ok ? 8 + qDiff * 2 : 2, currentQ.category, currentQ.id, ok)
     },
-    [awardXP, combo, currentQ, selectedOpt, updateWs, ws.sound]
+    [awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
   )
 
   const nextQuestion = useCallback(() => {
@@ -1158,6 +1371,15 @@ export default function App() {
                   })}
                 </div>
               </div>
+
+              <ErrorAnalysis
+                attempts={attempts}
+                loading={loadingAttempts}
+                onPracticeWeak={(cat) => {
+                  const valid = ['quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core'].includes(cat)
+                  startTrack((valid ? cat : 'mixed') as QuestionCategory)
+                }}
+              />
             </div>
           )}
 
@@ -1187,6 +1409,45 @@ export default function App() {
                     {String(Math.floor(timedSec / 60)).padStart(2, '0')}:{String(timedSec % 60).padStart(2, '0')}
                   </span>
                 )}
+              </div>
+
+              {/* Phase Difficulty + AI Generator Bar */}
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-mono text-zinc-500 mr-1">Phase:</span>
+                  {([1, 2, 3, 4] as DifficultyLevel[]).map((lvl) => (
+                    <button
+                      key={lvl}
+                      onClick={() => setDifficulty(lvl)}
+                      title={`Target ${PHASE_META[lvl].targetSec}s/Q`}
+                      className={`h-7 px-2.5 rounded-md text-[11px] font-medium border transition ${
+                        difficulty === lvl
+                          ? 'bg-blue-600 text-white border-blue-600'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                      }`}
+                    >
+                      {PHASE_META[lvl].short}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded-md border ${
+                    aiStatus === 'live' || aiStatus === 'cached'
+                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full ${aiStatus === 'live' || aiStatus === 'cached' ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
+                    {aiStatus === 'live' ? 'AI Fresh Set' : aiStatus === 'cached' ? 'AI Daily Set' : 'Local Bank'}
+                  </span>
+                  <button
+                    disabled={aiLoading}
+                    onClick={() => generateAIQuestions(category === 'missed' ? 'mixed' : category, difficulty, true)}
+                    className="h-7 px-3 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition"
+                  >
+                    <Sparkles className={`w-3 h-3 ${aiLoading ? 'animate-spin' : ''}`} />
+                    {aiLoading ? 'Generating…' : 'New AI Set'}
+                  </button>
+                </div>
               </div>
 
               {!currentQ ? (
@@ -1223,9 +1484,19 @@ export default function App() {
               ) : (
                 <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 space-y-5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-mono text-blue-600 dark:text-blue-400 font-medium">
-                      {currentQ.tag}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-blue-600 dark:text-blue-400 font-medium">
+                        {currentQ.tag}
+                      </span>
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                        {PHASE_META[currentQ.difficulty || difficulty].short}
+                      </span>
+                      {currentQ.source === 'ai' && (
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
+                          <Sparkles className="w-2.5 h-2.5" /> AI
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
                       {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
                       <span>
@@ -1276,12 +1547,24 @@ export default function App() {
 
                   {selectedOpt !== null && (
                     <div className="pt-2 space-y-4">
-                      <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                        <span className="font-semibold text-zinc-950 dark:text-zinc-50">Explanation: </span>
-                        {currentQ.explanation}
+                      <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-zinc-950 dark:text-zinc-50">Explanation</span>
+                          {lastAttemptMeta && (
+                            <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                              {lastAttemptMeta.secs}s · target {PHASE_META[currentQ.difficulty || difficulty].targetSec}s
+                              {lastAttemptMeta.errorType && (
+                                <span className="ml-2 text-rose-500 font-semibold">
+                                  · {lastAttemptMeta.errorType.replace('_', ' ')}
+                                </span>
+                              )}
+                            </span>
+                          )}
+                        </div>
+                        <p>{currentQ.explanation}</p>
                         {category !== 'missed' && (
-                          <span className="block mt-1.5 text-[11px] font-mono text-zinc-400">
-                            Locked until the 5:00 AM daily reset — will not repeat until then.
+                          <span className="block pt-1 text-[11px] font-mono text-zinc-400">
+                            Locked until the 5:00 AM daily reset — saved to Error Track Analysis.
                           </span>
                         )}
                       </div>

@@ -20,6 +20,10 @@ export type QuestionCategory =
   | 'core'
   | 'missed'
 
+export type DifficultyLevel = 1 | 2 | 3 | 4
+
+export type ErrorType = 'rushed' | 'time_pressure' | 'concept_gap' | 'careless'
+
 export interface Question {
   id: string
   category: Exclude<QuestionCategory, 'mixed' | 'missed'>
@@ -28,6 +32,27 @@ export interface Question {
   options: string[]
   answer_index: number
   explanation: string
+  difficulty?: DifficultyLevel
+  source?: 'ai' | 'bank'
+}
+
+export interface QuestionAttempt {
+  id: string
+  question_id: string
+  category: string
+  tag: string
+  difficulty: DifficultyLevel
+  prompt: string
+  options: string[]
+  answer_index: number
+  selected_index: number
+  is_correct: boolean
+  time_taken_ms: number
+  error_type: ErrorType | null
+  explanation: string
+  day_key: string
+  source: 'ai' | 'bank'
+  attempted_at: string
 }
 
 export interface CompanyPattern {
