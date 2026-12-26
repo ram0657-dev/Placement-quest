@@ -64,6 +64,7 @@ export interface UserProfile {
   level: number
   streak: number
   last_active_date: string | null
+  workspace_state?: Partial<LocalWorkspaceState> | null
   isDemo?: boolean
 }
 

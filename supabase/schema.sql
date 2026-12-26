@@ -15,6 +15,7 @@ create table if not exists public.profiles (
   level integer default 1,
   streak integer default 0,
   last_active_date date,
+  workspace_state jsonb default '{}'::jsonb,
   updated_at timestamptz default now()
 );
 

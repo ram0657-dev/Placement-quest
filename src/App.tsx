@@ -193,6 +193,7 @@ export default function App() {
   const [evalChecks, setEvalChecks] = useState<boolean[]>([false, false, false, false, false])
   const recRef = useRef<any>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const cloudHydratedRef = useRef(false)
 
   // Profile editor state
   const [profName, setProfName] = useState('')
@@ -206,6 +207,34 @@ export default function App() {
     setProfCollege(profile.college || 'SNIST, Hyderabad')
     setProfDate(profile.target_drive_date || '2027-02-01')
   }, [profile])
+
+  // Debounced cloud sync of full dashboard state to Supabase profiles.workspace_state
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !profile || profile.isDemo || !cloudHydratedRef.current) return
+    const timer = window.setTimeout(() => {
+      supabase!
+        .from('profiles')
+        .upsert(
+          {
+            id: profile.id,
+            email: profile.email,
+            display_name: profile.display_name,
+            college: profile.college || 'SNIST, Hyderabad',
+            target_drive_date: profile.target_drive_date || '2027-02-01',
+            xp: ws.xp,
+            credits: ws.credits,
+            level: calcLevel(ws.xp).level,
+            streak: ws.streak,
+            last_active_date: ws.lastActiveDay || null,
+            workspace_state: ws,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'id' }
+        )
+        .then(() => {})
+    }, 800)
+    return () => window.clearTimeout(timer)
+  }, [ws, profile])
 
   const notify = useCallback((msg: string) => {
     setToast(msg)
@@ -308,6 +337,17 @@ export default function App() {
 
     const loadProfile = async (userId: string, email: string) => {
       const { data } = await supabase!.from('profiles').select('*').eq('id', userId).single()
+      if (data?.workspace_state && Object.keys(data.workspace_state).length > 0) {
+        const remote = data.workspace_state as Partial<LocalWorkspaceState>
+        const base = defaultWorkspace()
+        setWs({
+          ...base,
+          ...remote,
+          catStats: { ...base.catStats, ...(remote.catStats || {}) },
+          daily: remote.daily && remote.daily.date === todayKey() ? remote.daily : base.daily,
+        })
+      }
+      cloudHydratedRef.current = true
       setProfile(
         data || {
           id: userId,
@@ -331,7 +371,10 @@ export default function App() {
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) loadProfile(session.user.id, session.user.email || '')
-      else setProfile(null)
+      else {
+        cloudHydratedRef.current = false
+        setProfile(null)
+      }
     })
 
     syncLiveData()
@@ -447,13 +490,16 @@ export default function App() {
       })
 
       if (isSupabaseConfigured && supabase && profile && !profile.isDemo && cat) {
-        supabase.from('user_progress').insert({
-          user_id: profile.id,
-          category: cat,
-          question_id: qId,
-          is_correct: ok,
-          xp_earned: deltaXP,
-        })
+        supabase
+          .from('user_progress')
+          .insert({
+            user_id: profile.id,
+            category: cat,
+            question_id: qId,
+            is_correct: ok,
+            xp_earned: deltaXP,
+          })
+          .then(() => {})
       }
     },
     [notify, profile, updateWs]
