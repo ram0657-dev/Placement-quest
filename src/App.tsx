@@ -387,12 +387,17 @@ export default function App() {
       if (isSupabaseConfigured && supabase && !profile.isDemo) {
         const { error } = await supabase
           .from('profiles')
-          .update({
-            display_name: nextName,
-            college: nextCollege,
-            target_drive_date: nextDate,
-          })
-          .eq('id', profile.id)
+          .upsert(
+            {
+              id: profile.id,
+              email: profile.email,
+              display_name: nextName,
+              college: nextCollege,
+              target_drive_date: nextDate,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          )
         if (error) throw error
       }
       const updated: UserProfile = {
@@ -406,8 +411,8 @@ export default function App() {
         localStorage.setItem('pq_v2_demo_profile', JSON.stringify(updated))
       }
       notify('Profile updated')
-    } catch {
-      notify('Could not save profile — please try again')
+    } catch (err: any) {
+      notify(err?.message ? `Save failed: ${err.message}` : 'Could not save profile — please try again')
     } finally {
       setSavingProf(false)
     }
