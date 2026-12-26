@@ -63,6 +63,27 @@ import type {
 
 const STORAGE_KEY = 'pq_v2_full_state'
 
+function getLast5AM(now = Date.now()) {
+  const d = new Date(now)
+  const reset = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5, 0, 0, 0)
+  if (now < reset.getTime()) reset.setDate(reset.getDate() - 1)
+  return reset.getTime()
+}
+
+function msUntilNext5AM(now = Date.now()) {
+  const d = new Date(now)
+  const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5, 0, 0, 0)
+  if (now >= next.getTime()) next.setDate(next.getDate() + 1)
+  return Math.max(0, next.getTime() - now)
+}
+
+function formatUnlockTime(ms: number) {
+  const totalMin = Math.max(1, Math.ceil(ms / 60000))
+  const h = Math.floor(totalMin / 60)
+  const m = totalMin % 60
+  return h > 0 ? `${h}h ${m}m` : `${m}m`
+}
+
 function todayKey() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -92,6 +113,7 @@ function defaultWorkspace(): LocalWorkspaceState {
       core: { a: 0, c: 0 },
     },
     missedIds: [],
+    attemptedAt: {},
     roadmapDone: [],
     speakLog: [],
     badges: [],
@@ -108,6 +130,7 @@ function loadWorkspace(): LocalWorkspaceState {
     return {
       ...base,
       ...p,
+      attemptedAt: p.attemptedAt || {},
       catStats: { ...base.catStats, ...(p.catStats || {}) },
       daily: p.daily && p.daily.date === todayKey() ? p.daily : base.daily,
     }
@@ -170,10 +193,17 @@ export default function App() {
   const [category, setCategory] = useState<QuestionCategory>('mixed')
   const [qIdx, setQIdx] = useState(0)
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null)
+  const [heldQ, setHeldQ] = useState<Question | null>(null)
+  const [nowTick, setNowTick] = useState<number>(() => Date.now())
   const [combo, setCombo] = useState(0)
   const [timedMode, setTimedMode] = useState(false)
   const [timedSec, setTimedSec] = useState(0)
   const [timedList, setTimedList] = useState<Question[]>([])
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNowTick(Date.now()), 30000)
+    return () => clearInterval(id)
+  }, [])
 
   // Math Sprint
   const [sprintActive, setSprintActive] = useState(false)
@@ -505,15 +535,22 @@ export default function App() {
     [notify, profile, updateWs]
   )
 
-  // Filtered Practice questions
+  // Filtered Practice questions (excludes questions attempted since the last 5:00 AM daily reset)
   const filteredQs = useMemo(() => {
     if (timedMode && timedList.length > 0) return timedList
     if (category === 'missed') return questions.filter((q) => ws.missedIds.includes(q.id))
-    if (category === 'mixed') return questions
-    return questions.filter((q) => q.category === category)
-  }, [category, questions, timedList, timedMode, ws.missedIds])
+    const cutoff = getLast5AM(nowTick)
+    const base = category === 'mixed' ? questions : questions.filter((q) => q.category === category)
+    return base.filter((q) => !ws.attemptedAt?.[q.id] || ws.attemptedAt[q.id] < cutoff)
+  }, [category, nowTick, questions, timedList, timedMode, ws.attemptedAt, ws.missedIds])
 
-  const currentQ = filteredQs[qIdx % Math.max(1, filteredQs.length)]
+  const nextUnlockMs = useMemo(() => {
+    if (category === 'missed') return null
+    return msUntilNext5AM(nowTick)
+  }, [category, nowTick])
+
+  // Keep the question visible while user reads explanation after answering
+  const currentQ = selectedOpt !== null && heldQ ? heldQ : filteredQs[qIdx % Math.max(1, filteredQs.length)]
 
   const startTrack = (cat: QuestionCategory) => {
     setTimedMode(false)
@@ -521,19 +558,41 @@ export default function App() {
     setCategory(cat)
     setQIdx(0)
     setSelectedOpt(null)
+    setHeldQ(null)
     setActiveView('practice')
   }
 
+  const resetTrackCooldown = () => {
+    const ids = (category === 'mixed' ? questions : questions.filter((q) => q.category === category)).map((q) => q.id)
+    updateWs((prev) => {
+      const nextMap = { ...(prev.attemptedAt || {}) }
+      for (const id of ids) delete nextMap[id]
+      return { ...prev, attemptedAt: nextMap }
+    })
+    setQIdx(0)
+    setSelectedOpt(null)
+    setHeldQ(null)
+    notify('Track unlocked for fresh practice')
+  }
+
   const startTimedTest = () => {
-    const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, 15)
+    const cutoff = getLast5AM(Date.now())
+    const unlocked = questions.filter((q) => !ws.attemptedAt?.[q.id] || ws.attemptedAt[q.id] < cutoff)
+    const pool = unlocked.length >= 15 ? unlocked : questions
+    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 15)
     setTimedList(shuffled)
     setTimedMode(true)
     setTimedSec(15 * 60)
     setCategory('mixed')
     setQIdx(0)
     setSelectedOpt(null)
+    setHeldQ(null)
     setActiveView('practice')
-    notify('15-Q Timed Mock started (15:00)')
+    notify(
+      unlocked.length >= 15
+        ? '15-Q Timed Mock started with fresh questions (15:00)'
+        : 'Fewer than 15 unlocked Qs left — mixing in review questions'
+    )
   }
 
   // Timed test countdown
@@ -555,6 +614,7 @@ export default function App() {
   const answerQuestion = useCallback(
     (idx: number) => {
       if (!currentQ || selectedOpt !== null) return
+      setHeldQ(currentQ)
       setSelectedOpt(idx)
       const ok = idx === currentQ.answer_index
       const nextCombo = ok ? combo + 1 : 0
@@ -586,6 +646,7 @@ export default function App() {
             [currentQ.category]: { a: cs.a + 1, c: cs.c + (ok ? 1 : 0) },
           },
           missedIds: missed,
+          attemptedAt: { ...(next.attemptedAt || {}), [currentQ.id]: Date.now() },
           daily,
         }
       })
@@ -597,8 +658,13 @@ export default function App() {
 
   const nextQuestion = useCallback(() => {
     setSelectedOpt(null)
-    setQIdx((prev) => (prev + 1) % Math.max(1, filteredQs.length))
-  }, [filteredQs.length])
+    setHeldQ(null)
+    if (category === 'missed' || timedMode) {
+      setQIdx((prev) => (prev + 1) % Math.max(1, filteredQs.length))
+    } else {
+      setQIdx(0)
+    }
+  }, [category, filteredQs.length, timedMode])
 
   // Keyboard shortcuts for Practice Arena
   useEffect(() => {
@@ -1123,83 +1189,113 @@ export default function App() {
                 )}
               </div>
 
-              {filteredQs.length === 0 ? (
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-10 text-center text-sm text-zinc-500">
-                  No missed questions in this bucket. Great job!
+              {!currentQ ? (
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-10 text-center space-y-3">
+                  {category === 'missed' ? (
+                    <p className="text-sm text-zinc-500">No missed questions in this bucket. Great job!</p>
+                  ) : (
+                    <>
+                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                        All questions in this track are completed for today
+                      </p>
+                      <p className="text-xs text-zinc-500">
+                        Unlocks at 5:00 AM ({formatUnlockTime(nextUnlockMs ?? msUntilNext5AM(nowTick))} left).
+                      </p>
+                      <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                        {ws.missedIds.length > 0 && (
+                          <button
+                            onClick={() => startTrack('missed')}
+                            className="h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                          >
+                            Retry Missed ({ws.missedIds.length})
+                          </button>
+                        )}
+                        <button
+                          onClick={resetTrackCooldown}
+                          className="h-8 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                        >
+                          Unlock Track Early
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
-                currentQ && (
-                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 space-y-5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono text-blue-600 dark:text-blue-400 font-medium">
-                        {currentQ.tag}
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 space-y-5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-mono text-blue-600 dark:text-blue-400 font-medium">
+                      {currentQ.tag}
+                    </span>
+                    <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
+                      {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
+                      <span>
+                        {filteredQs.length > 0 ? `${Math.min(filteredQs.length, (qIdx % filteredQs.length) + 1)} / ${filteredQs.length}` : '0 remaining'}
                       </span>
-                      <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
-                        {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
-                        <span>
-                          {(qIdx % filteredQs.length) + 1} / {filteredQs.length}
-                        </span>
-                      </div>
                     </div>
-
-                    <p className="text-base font-medium leading-relaxed text-zinc-950 dark:text-zinc-50">
-                      {currentQ.prompt}
-                    </p>
-
-                    <div className="space-y-2">
-                      {currentQ.options.map((opt, idx) => {
-                        const chosen = selectedOpt === idx
-                        const isRight = idx === currentQ.answer_index
-                        let cls =
-                          'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40'
-                        if (selectedOpt !== null) {
-                          if (isRight)
-                            cls =
-                              'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
-                          else if (chosen)
-                            cls =
-                              'border-rose-500/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200'
-                          else cls = 'border-zinc-200/60 dark:border-zinc-800/60 opacity-50'
-                        }
-                        return (
-                          <button
-                            key={idx}
-                            onClick={() => answerQuestion(idx)}
-                            className={`w-full text-left px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 transition ${cls}`}
-                          >
-                            <span className="flex items-center gap-3">
-                              <span className="kbd">{idx + 1}</span>
-                              <span>{opt}</span>
-                            </span>
-                            {selectedOpt !== null && isRight && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                            )}
-                            {selectedOpt !== null && chosen && !isRight && (
-                              <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                            )}
-                          </button>
-                        )
-                      })}
-                    </div>
-
-                    {selectedOpt !== null && (
-                      <div className="pt-2 space-y-4">
-                        <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                          <span className="font-semibold text-zinc-950 dark:text-zinc-50">Explanation: </span>
-                          {currentQ.explanation}
-                        </div>
-                        <div className="flex justify-end">
-                          <button
-                            onClick={nextQuestion}
-                            className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-2"
-                          >
-                            Next Question <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
                   </div>
-                )
+
+                  <p className="text-base font-medium leading-relaxed text-zinc-950 dark:text-zinc-50">
+                    {currentQ.prompt}
+                  </p>
+
+                  <div className="space-y-2">
+                    {currentQ.options.map((opt, idx) => {
+                      const chosen = selectedOpt === idx
+                      const isRight = idx === currentQ.answer_index
+                      let cls =
+                        'border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40'
+                      if (selectedOpt !== null) {
+                        if (isRight)
+                          cls =
+                            'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                        else if (chosen)
+                          cls =
+                            'border-rose-500/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200'
+                        else cls = 'border-zinc-200/60 dark:border-zinc-800/60 opacity-50'
+                      }
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => answerQuestion(idx)}
+                          className={`w-full text-left px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 transition ${cls}`}
+                        >
+                          <span className="flex items-center gap-3">
+                            <span className="kbd">{idx + 1}</span>
+                            <span>{opt}</span>
+                          </span>
+                          {selectedOpt !== null && isRight && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                          )}
+                          {selectedOpt !== null && chosen && !isRight && (
+                            <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+
+                  {selectedOpt !== null && (
+                    <div className="pt-2 space-y-4">
+                      <div className="p-3.5 rounded-lg bg-zinc-50 dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                        <span className="font-semibold text-zinc-950 dark:text-zinc-50">Explanation: </span>
+                        {currentQ.explanation}
+                        {category !== 'missed' && (
+                          <span className="block mt-1.5 text-[11px] font-mono text-zinc-400">
+                            Locked until the 5:00 AM daily reset — will not repeat until then.
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          onClick={nextQuestion}
+                          className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-2"
+                        >
+                          Next Question <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           )}

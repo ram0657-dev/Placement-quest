@@ -115,6 +115,7 @@ export interface LocalWorkspaceState {
   activity: Record<string, number>
   catStats: Record<Exclude<QuestionCategory, 'mixed' | 'missed'>, CategoryStat>
   missedIds: string[]
+  attemptedAt: Record<string, number>
   roadmapDone: string[]
   speakLog: SpeakEntry[]
   badges: string[]
