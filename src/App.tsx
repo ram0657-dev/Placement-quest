@@ -14,6 +14,7 @@ import {
   Flame,
   GitBranch,
   Languages,
+  Lock,
   LogOut,
   Mail,
   Mic,
@@ -125,6 +126,7 @@ function defaultWorkspace(): LocalWorkspaceState {
     },
     missedIds: [],
     attemptedAt: {},
+    unlockedPhases: [1],
     roadmapDone: [],
     speakLog: [],
     badges: [],
@@ -142,6 +144,10 @@ function loadWorkspace(): LocalWorkspaceState {
       ...base,
       ...p,
       attemptedAt: p.attemptedAt || {},
+      unlockedPhases:
+        Array.isArray(p.unlockedPhases) && p.unlockedPhases.length > 0
+          ? (p.unlockedPhases.includes(1) ? p.unlockedPhases : [1, ...p.unlockedPhases])
+          : [1],
       catStats: { ...base.catStats, ...(p.catStats || {}) },
       daily: p.daily && p.daily.date === todayKey() ? p.daily : base.daily,
     }
@@ -215,15 +221,34 @@ export default function App() {
   const [timedMode, setTimedMode] = useState(false)
   const [timedSec, setTimedSec] = useState(0)
   const [timedList, setTimedList] = useState<Question[]>([])
+  const [reattemptList, setReattemptList] = useState<Question[] | null>(null)
+  const [sessionQs, setSessionQs] = useState<Question[]>([])
+  const [sessionAns, setSessionAns] = useState<{ answered: number; correct: number; wrongIds: string[] }>({
+    answered: 0,
+    correct: 0,
+    wrongIds: [],
+  })
+  const [testSummary, setTestSummary] = useState<{
+    mode: 'track' | 'missed' | 'timed'
+    label: string
+    phase: DifficultyLevel
+    total: number
+    answered: number
+    correct: number
+    wrongIds: string[]
+    unlockedNext: DifficultyLevel | null
+    questionsUsed: Question[]
+  } | null>(null)
 
   // AI Engine, Phase Difficulty & Error Track Analysis state
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>(2)
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(1)
   const [aiLoading, setAiLoading] = useState(false)
   const [aiStatus, setAiStatus] = useState<'idle' | 'live' | 'cached' | 'fallback'>('idle')
   const [attempts, setAttempts] = useState<QuestionAttempt[]>([])
   const [loadingAttempts, setLoadingAttempts] = useState(false)
   const [lastAttemptMeta, setLastAttemptMeta] = useState<{ secs: number; errorType: ErrorType | null } | null>(null)
   const qStartRef = useRef<number>(Date.now())
+  const autoFetchedRef = useRef<Set<string>>(new Set())
 
   useEffect(() => {
     const id = window.setInterval(() => setNowTick(Date.now()), 30000)
@@ -365,6 +390,16 @@ export default function App() {
     },
     [attempts, notify, profile, weakTags]
   )
+
+  // Automatically load/generate today's fresh AI question set (keyed by 5:00 AM daily reset)
+  useEffect(() => {
+    if (activeView !== 'practice' || category === 'missed' || timedMode || reattemptList || testSummary) return
+    const dayKey = new Date(getLast5AM(nowTick)).toISOString().slice(0, 10)
+    const key = `${dayKey}:${category}:${difficulty}`
+    if (autoFetchedRef.current.has(key)) return
+    autoFetchedRef.current.add(key)
+    generateAIQuestions(category, difficulty, false)
+  }, [activeView, category, difficulty, generateAIQuestions, nowTick, reattemptList, testSummary, timedMode])
 
   // Math Sprint
   const [sprintActive, setSprintActive] = useState(false)
@@ -691,14 +726,21 @@ export default function App() {
     [notify, profile, updateWs]
   )
 
+  const unlockedPhases = useMemo<DifficultyLevel[]>(() => {
+    const raw = ws.unlockedPhases
+    if (!Array.isArray(raw) || raw.length === 0) return [1]
+    return raw.includes(1) ? raw : ([1, ...raw] as DifficultyLevel[])
+  }, [ws.unlockedPhases])
+
   // Filtered Practice questions (excludes questions attempted since the last 5:00 AM daily reset)
   const filteredQs = useMemo(() => {
+    if (reattemptList && reattemptList.length > 0) return reattemptList
     if (timedMode && timedList.length > 0) return timedList
     if (category === 'missed') return questions.filter((q) => ws.missedIds.includes(q.id))
     const cutoff = getLast5AM(nowTick)
     const base = category === 'mixed' ? questions : questions.filter((q) => q.category === category)
     return base.filter((q) => !ws.attemptedAt?.[q.id] || ws.attemptedAt[q.id] < cutoff)
-  }, [category, nowTick, questions, timedList, timedMode, ws.attemptedAt, ws.missedIds])
+  }, [category, nowTick, questions, reattemptList, timedList, timedMode, ws.attemptedAt, ws.missedIds])
 
   const nextUnlockMs = useMemo(() => {
     if (category === 'missed') return null
@@ -707,15 +749,100 @@ export default function App() {
 
   // Keep the question visible while user reads explanation after answering
   const currentQ = selectedOpt !== null && heldQ ? heldQ : filteredQs[qIdx % Math.max(1, filteredQs.length)]
+  const isLastQuestion =
+    filteredQs.length > 0 &&
+    (timedMode || category === 'missed' || Boolean(reattemptList)
+      ? qIdx >= filteredQs.length - 1
+      : filteredQs.length === 1)
+
+  const finishCurrentTest = useCallback(
+    (overrideStats?: { answered: number; correct: number; wrongIds: string[] }) => {
+      const stats = overrideStats || sessionAns
+      const pool =
+        reattemptList && reattemptList.length > 0
+          ? reattemptList
+          : timedMode && timedList.length > 0
+          ? timedList
+          : sessionQs.length > 0
+          ? sessionQs
+          : filteredQs
+      const total = Math.max(stats.answered, pool.length)
+      const accuracy = total > 0 ? Math.round((stats.correct / total) * 100) : 0
+      const mode: 'track' | 'missed' | 'timed' = timedMode ? 'timed' : category === 'missed' ? 'missed' : 'track'
+      const label =
+        timedMode
+          ? '15-Q Timed Mock'
+          : category === 'missed'
+          ? 'Missed Questions Review'
+          : category === 'core'
+          ? 'Core CS Track'
+          : `${category.charAt(0).toUpperCase() + category.slice(1)} Track`
+
+      let unlockedNext: DifficultyLevel | null = null
+      if (mode === 'track' && total > 0 && accuracy >= 70 && difficulty < 4) {
+        const nextLvl = (difficulty + 1) as DifficultyLevel
+        if (!unlockedPhases.includes(nextLvl)) {
+          unlockedNext = nextLvl
+          updateWs((prev) => {
+            const curr = Array.isArray(prev.unlockedPhases) && prev.unlockedPhases.length ? prev.unlockedPhases : [1]
+            return curr.includes(nextLvl) ? prev : { ...prev, unlockedPhases: [...curr, nextLvl].sort() as DifficultyLevel[] }
+          })
+          playBeep(ws.sound, 784, 0.22, 0.06, 0.05)
+          notify(`Phase Unlocked: ${PHASE_META[nextLvl].short}!`)
+        }
+      }
+
+      setTimedMode(false)
+      setSelectedOpt(null)
+      setHeldQ(null)
+      setTestSummary({
+        mode,
+        label,
+        phase: difficulty,
+        total,
+        answered: stats.answered,
+        correct: stats.correct,
+        wrongIds: stats.wrongIds,
+        unlockedNext,
+        questionsUsed: pool,
+      })
+    },
+    [category, difficulty, filteredQs, notify, reattemptList, sessionAns, sessionQs, timedList, timedMode, unlockedPhases, updateWs, ws.sound]
+  )
 
   const startTrack = (cat: QuestionCategory) => {
     setTimedMode(false)
     setTimedList([])
+    setReattemptList(null)
+    setTestSummary(null)
+    setSessionQs([])
+    setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
     setCategory(cat)
     setQIdx(0)
     setSelectedOpt(null)
     setHeldQ(null)
     setActiveView('practice')
+  }
+
+  const reattemptCurrentSummary = () => {
+    if (!testSummary) return
+    const pool = testSummary.questionsUsed.length > 0 ? testSummary.questionsUsed : questions.slice(0, 10)
+    if (testSummary.mode === 'timed') {
+      setTimedList(pool)
+      setTimedMode(true)
+      setTimedSec(15 * 60)
+      setReattemptList(null)
+    } else {
+      setTimedMode(false)
+      setReattemptList(pool)
+    }
+    setSessionQs(pool)
+    setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
+    setTestSummary(null)
+    setQIdx(0)
+    setSelectedOpt(null)
+    setHeldQ(null)
+    notify('Reattempt started')
   }
 
   const resetTrackCooldown = () => {
@@ -725,6 +852,10 @@ export default function App() {
       for (const id of ids) delete nextMap[id]
       return { ...prev, attemptedAt: nextMap }
     })
+    setReattemptList(null)
+    setTestSummary(null)
+    setSessionQs([])
+    setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
     setQIdx(0)
     setSelectedOpt(null)
     setHeldQ(null)
@@ -737,6 +868,10 @@ export default function App() {
     const pool = unlocked.length >= 15 ? unlocked : questions
     const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 15)
     setTimedList(shuffled)
+    setReattemptList(null)
+    setTestSummary(null)
+    setSessionQs(shuffled)
+    setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
     setTimedMode(true)
     setTimedSec(15 * 60)
     setCategory('mixed')
@@ -757,7 +892,7 @@ export default function App() {
     const id = window.setInterval(() => {
       setTimedSec((s) => {
         if (s <= 1) {
-          setTimedMode(false)
+          finishCurrentTest()
           notify('15-Q Timed Test finished!')
           return 0
         }
@@ -765,7 +900,7 @@ export default function App() {
       })
     }, 1000)
     return () => clearInterval(id)
-  }, [activeView, notify, timedMode, timedSec])
+  }, [activeView, finishCurrentTest, notify, timedMode, timedSec])
 
   const answerQuestion = useCallback(
     (idx: number) => {
@@ -864,20 +999,31 @@ export default function App() {
         }
       })
 
+      setSessionQs((prev) => (prev.some((q) => q.id === currentQ.id) ? prev : [...prev, currentQ]))
+      setSessionAns((prev) => ({
+        answered: prev.answered + 1,
+        correct: prev.correct + (ok ? 1 : 0),
+        wrongIds: ok || prev.wrongIds.includes(currentQ.id) ? prev.wrongIds : [...prev.wrongIds, currentQ.id],
+      }))
+
       awardXP(ok ? 15 + qDiff * 5 : 5, ok ? 8 + qDiff * 2 : 2, currentQ.category, currentQ.id, ok)
     },
     [awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
   )
 
   const nextQuestion = useCallback(() => {
+    if (isLastQuestion) {
+      finishCurrentTest()
+      return
+    }
     setSelectedOpt(null)
     setHeldQ(null)
-    if (category === 'missed' || timedMode) {
-      setQIdx((prev) => (prev + 1) % Math.max(1, filteredQs.length))
+    if (category === 'missed' || timedMode || reattemptList) {
+      setQIdx((prev) => prev + 1)
     } else {
       setQIdx(0)
     }
-  }, [category, filteredQs.length, timedMode])
+  }, [category, finishCurrentTest, isLastQuestion, reattemptList, timedMode])
 
   // Keyboard shortcuts for Practice Arena
   useEffect(() => {
@@ -1411,46 +1557,145 @@ export default function App() {
                 )}
               </div>
 
-              {/* Phase Difficulty + AI Generator Bar */}
+              {/* Phase Difficulty Bar (Locked Progression + Auto Daily Set Status) */}
               <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-[11px] font-mono text-zinc-500 mr-1">Phase:</span>
-                  {([1, 2, 3, 4] as DifficultyLevel[]).map((lvl) => (
-                    <button
-                      key={lvl}
-                      onClick={() => setDifficulty(lvl)}
-                      title={`Target ${PHASE_META[lvl].targetSec}s/Q`}
-                      className={`h-7 px-2.5 rounded-md text-[11px] font-medium border transition ${
-                        difficulty === lvl
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900'
-                      }`}
-                    >
-                      {PHASE_META[lvl].short}
-                    </button>
-                  ))}
+                  {([1, 2, 3, 4] as DifficultyLevel[]).map((lvl) => {
+                    const isUnlocked = unlockedPhases.includes(lvl)
+                    const isActive = difficulty === lvl
+                    const prevLabel = lvl > 1 ? PHASE_META[(lvl - 1) as DifficultyLevel].short : ''
+                    return (
+                      <button
+                        key={lvl}
+                        onClick={() => {
+                          if (!isUnlocked) {
+                            notify(`Locked — complete all questions in ${prevLabel} with ≥ 70% accuracy to unlock`)
+                            return
+                          }
+                          setDifficulty(lvl)
+                          setReattemptList(null)
+                          setTestSummary(null)
+                          setQIdx(0)
+                          setSelectedOpt(null)
+                          setHeldQ(null)
+                        }}
+                        title={
+                          isUnlocked
+                            ? `Target ${PHASE_META[lvl].targetSec}s/Q`
+                            : `Locked: complete all ${prevLabel} questions with ≥ 70% accuracy`
+                        }
+                        className={`h-7 px-2.5 rounded-md text-[11px] font-medium border inline-flex items-center gap-1.5 transition ${
+                          isActive
+                            ? 'bg-blue-600 text-white border-blue-600'
+                            : isUnlocked
+                            ? 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                            : 'border-zinc-200/70 dark:border-zinc-800/70 text-zinc-400 dark:text-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40 cursor-not-allowed opacity-70'
+                        }`}
+                      >
+                        {!isUnlocked && <Lock className="w-3 h-3 shrink-0" />}
+                        {PHASE_META[lvl].short}
+                      </button>
+                    )
+                  })}
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 rounded-md border ${
-                    aiStatus === 'live' || aiStatus === 'cached'
+                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-md border ${
+                    aiLoading
+                      ? 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                      : aiStatus === 'live' || aiStatus === 'cached'
                       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                       : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
                   }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${aiStatus === 'live' || aiStatus === 'cached' ? 'bg-emerald-500' : 'bg-zinc-400'}`} />
-                    {aiStatus === 'live' ? 'AI Fresh Set' : aiStatus === 'cached' ? 'AI Daily Set' : 'Local Bank'}
+                    <span className={`w-1.5 h-1.5 rounded-full ${
+                      aiLoading
+                        ? 'bg-blue-500 animate-pulse'
+                        : aiStatus === 'live' || aiStatus === 'cached'
+                        ? 'bg-emerald-500'
+                        : 'bg-zinc-400'
+                    }`} />
+                    {aiLoading ? 'Loading Daily Set…' : aiStatus === 'live' || aiStatus === 'cached' ? 'AI Daily Set' : 'Daily Set'}
                   </span>
-                  <button
-                    disabled={aiLoading}
-                    onClick={() => generateAIQuestions(category === 'missed' ? 'mixed' : category, difficulty, true)}
-                    className="h-7 px-3 rounded-md bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-[11px] font-medium inline-flex items-center gap-1.5 transition"
-                  >
-                    <Sparkles className={`w-3 h-3 ${aiLoading ? 'animate-spin' : ''}`} />
-                    {aiLoading ? 'Generating…' : 'New AI Set'}
-                  </button>
                 </div>
               </div>
 
-              {!currentQ ? (
+              {testSummary ? (
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-8 sm:p-10 text-center space-y-6">
+                  {(() => {
+                    const pct = testSummary.total > 0 ? Math.round((testSummary.correct / testSummary.total) * 100) : 0
+                    const passed = pct >= 70
+                    return (
+                      <>
+                        <div className="space-y-2">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                            {testSummary.label} · {PHASE_META[testSummary.phase].short}
+                          </span>
+                          <h3 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
+                            {testSummary.correct} / {testSummary.total} Correct
+                          </h3>
+                          <p className={`text-sm font-mono font-semibold ${passed ? 'text-emerald-500' : 'text-amber-500'}`}>
+                            {pct}% Accuracy
+                          </p>
+                        </div>
+
+                        {testSummary.unlockedNext ? (
+                          <div className="max-w-md mx-auto rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                            Phase Unlocked: {PHASE_META[testSummary.unlockedNext].short} is now open!
+                          </div>
+                        ) : testSummary.mode === 'track' && testSummary.phase < 4 && !unlockedPhases.includes((testSummary.phase + 1) as DifficultyLevel) ? (
+                          <div className="max-w-md mx-auto rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-4 py-3 text-xs text-zinc-600 dark:text-zinc-400">
+                            Complete all questions in {PHASE_META[testSummary.phase].short} with <strong>≥ 70% accuracy</strong> to unlock {PHASE_META[(testSummary.phase + 1) as DifficultyLevel].short}.
+                          </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                          <button
+                            onClick={reattemptCurrentSummary}
+                            className="h-9 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Reattempt
+                          </button>
+                          {testSummary.wrongIds.length > 0 && (
+                            <button
+                              onClick={() => startTrack('missed')}
+                              className="h-9 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-700 dark:text-zinc-300"
+                            >
+                              Retry Missed ({testSummary.wrongIds.length})
+                            </button>
+                          )}
+                          {testSummary.unlockedNext && (
+                            <button
+                              onClick={() => {
+                                setDifficulty(testSummary.unlockedNext!)
+                                setTestSummary(null)
+                                setReattemptList(null)
+                                setQIdx(0)
+                                setSelectedOpt(null)
+                                setHeldQ(null)
+                              }}
+                              className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
+                            >
+                              Start {PHASE_META[testSummary.unlockedNext].short}
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <button
+                            onClick={() => {
+                              setTestSummary(null)
+                              setReattemptList(null)
+                              setActiveView('overview')
+                            }}
+                            className="h-9 px-4 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-500"
+                          >
+                            Back to Overview
+                          </button>
+                        </div>
+                      </>
+                    )
+                  })()}
+                </div>
+              ) : !currentQ ? (
                 <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-10 text-center space-y-3">
                   {category === 'missed' ? (
                     <p className="text-sm text-zinc-500">No missed questions in this bucket. Great job!</p>
@@ -1575,7 +1820,8 @@ export default function App() {
                           onClick={nextQuestion}
                           className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium inline-flex items-center gap-2"
                         >
-                          Next Question <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
+                          {isLastQuestion ? 'Finish & View Results' : 'Next Question'}{' '}
+                          <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
                         </button>
                       </div>
                     </div>
