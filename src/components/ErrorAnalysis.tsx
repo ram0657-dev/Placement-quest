@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { AlertTriangle, BarChart3, Clock, Gauge, Sparkles, Target, TrendingDown, Zap } from 'lucide-react'
+import { AlertTriangle, BarChart3, Clock, Gauge, Target, TrendingDown, Zap } from 'lucide-react'
 import type { DifficultyLevel, ErrorType, QuestionAttempt } from '../types'
 
 interface ErrorAnalysisProps {
@@ -381,11 +381,6 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({ attempts, onPracti
                       <span className="px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500">
                         {PHASE_LABELS[a.difficulty] || `P${a.difficulty}`}
                       </span>
-                      {a.source === 'ai' && (
-                        <span className="px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
-                          <Sparkles className="w-2.5 h-2.5" /> AI
-                        </span>
-                      )}
                       {errMeta && (
                         <span className={`px-1.5 py-0.5 rounded border ${errMeta.color}`}>{errMeta.label}</span>
                       )}

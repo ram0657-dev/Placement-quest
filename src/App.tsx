@@ -1992,11 +1992,6 @@ export default function App() {
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 text-zinc-500">
                         {PHASE_META[currentQ.difficulty || difficulty].short}
                       </span>
-                      {currentQ.source === 'ai' && (
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 inline-flex items-center gap-1">
-                          <Sparkles className="w-2.5 h-2.5" /> AI
-                        </span>
-                      )}
                     </div>
                     <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
                       {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
