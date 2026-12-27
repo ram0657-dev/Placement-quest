@@ -1871,24 +1871,6 @@ export default function App() {
                     )
                   })}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className={`inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-md border ${
-                    aiLoading
-                      ? 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
-                      : aiStatus === 'live' || aiStatus === 'cached'
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
-                  }`}>
-                    <span className={`w-1.5 h-1.5 rounded-full ${
-                      aiLoading
-                        ? 'bg-blue-500 animate-pulse'
-                        : aiStatus === 'live' || aiStatus === 'cached'
-                        ? 'bg-emerald-500'
-                        : 'bg-zinc-400'
-                    }`} />
-                    {aiLoading ? 'Loading Daily Set…' : aiStatus === 'live' || aiStatus === 'cached' ? 'AI Daily Set' : 'Daily Set'}
-                  </span>
-                </div>
               </div>
                 </>
               )}
