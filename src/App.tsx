@@ -1661,6 +1661,15 @@ export default function App() {
           {/* ANALYTICS & BADGES */}
           {activeView === 'analytics' && (
             <div className="space-y-4">
+              <ErrorAnalysis
+                attempts={attempts}
+                loading={loadingAttempts}
+                onPracticeWeak={(cat) => {
+                  const valid = ['quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core'].includes(cat)
+                  startTrack((valid ? cat : 'mixed') as QuestionCategory)
+                }}
+              />
+
               <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Category Mastery</h3>
@@ -1714,15 +1723,6 @@ export default function App() {
                   })}
                 </div>
               </div>
-
-              <ErrorAnalysis
-                attempts={attempts}
-                loading={loadingAttempts}
-                onPracticeWeak={(cat) => {
-                  const valid = ['quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core'].includes(cat)
-                  startTrack((valid ? cat : 'mixed') as QuestionCategory)
-                }}
-              />
             </div>
           )}
 
