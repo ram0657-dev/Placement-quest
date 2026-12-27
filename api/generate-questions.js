@@ -58,6 +58,13 @@ export default async function handler(req, res) {
     const weakTags = Array.isArray(body.weakTags) ? body.weakTags.slice(0, 5).map(String) : []
     const avoid = Array.isArray(body.existingPrompts) ? body.existingPrompts.slice(0, 10).map((s) => String(s).slice(0, 90)) : []
 
+    const company = body.company && body.company.name ? {
+      slug: String(body.company.slug || 'company').slice(0, 32),
+      name: String(body.company.name).slice(0, 60),
+      focus: Array.isArray(body.company.focus) ? body.company.focus.slice(0, 5).map(String) : [],
+      rounds: String(body.company.rounds || '').slice(0, 260),
+    } : null
+
     const phase = PHASE_GUIDE[difficulty]
     const nonce = Math.random().toString(36).slice(2, 8)
 
@@ -66,7 +73,9 @@ export default async function handler(req, res) {
 Generate exactly ${count} UNIQUE, REAL EXAM-GRADE multiple-choice questions for this session:
 - Date: ${dayKey}
 - Personalization seed: ${userSeed}-${nonce} (use this to vary scenarios, numbers, domains, and wording so every user gets distinct questions)
-- Track: ${CATEGORY_GUIDE[category]}
+${company ? `- TARGET COMPANY DRILL: ${company.name}
+- Company Round Pattern: ${company.rounds}
+- Company Focus Topics (prioritize these heavily): ${company.focus.join(', ')}` : `- Track: ${CATEGORY_GUIDE[category]}`}
 - Difficulty Level: ${phase.name} — ${phase.style}
 - Target solve time per question: ~${phase.targetSec}s
 ${weakTags.length > 0 ? `- Prioritize reinforcing these weak topics from the student's Error Analysis: ${weakTags.join(', ')}` : ''}

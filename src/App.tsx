@@ -51,6 +51,7 @@ import {
   SKILL_DEMAND,
   TRACK_CARDS,
 } from './data/seed'
+import { COMPANY_DRILLS } from './data/companyDrills'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import type {
   CompanyPattern,
@@ -222,6 +223,8 @@ export default function App() {
   const [timedSec, setTimedSec] = useState(0)
   const [timedList, setTimedList] = useState<Question[]>([])
   const [reattemptList, setReattemptList] = useState<Question[] | null>(null)
+  const [activeCompanyDrill, setActiveCompanyDrill] = useState<CompanyPattern | null>(null)
+  const [companyDrillQs, setCompanyDrillQs] = useState<Question[]>([])
   const [sessionQs, setSessionQs] = useState<Question[]>([])
   const [sessionAns, setSessionAns] = useState<{ answered: number; correct: number; wrongIds: string[] }>({
     answered: 0,
@@ -229,7 +232,7 @@ export default function App() {
     wrongIds: [],
   })
   const [testSummary, setTestSummary] = useState<{
-    mode: 'track' | 'missed' | 'timed'
+    mode: 'track' | 'missed' | 'timed' | 'company'
     label: string
     phase: DifficultyLevel
     total: number
@@ -393,13 +396,13 @@ export default function App() {
 
   // Automatically load/generate today's fresh AI question set (keyed by 5:00 AM daily reset)
   useEffect(() => {
-    if (activeView !== 'practice' || category === 'missed' || timedMode || reattemptList || testSummary) return
+    if (activeView !== 'practice' || category === 'missed' || timedMode || reattemptList || testSummary || activeCompanyDrill) return
     const dayKey = new Date(getLast5AM(nowTick)).toISOString().slice(0, 10)
     const key = `${dayKey}:${category}:${difficulty}`
     if (autoFetchedRef.current.has(key)) return
     autoFetchedRef.current.add(key)
     generateAIQuestions(category, difficulty, false)
-  }, [activeView, category, difficulty, generateAIQuestions, nowTick, reattemptList, testSummary, timedMode])
+  }, [activeCompanyDrill, activeView, category, difficulty, generateAIQuestions, nowTick, reattemptList, testSummary, timedMode])
 
   // Math Sprint
   const [sprintActive, setSprintActive] = useState(false)
@@ -732,26 +735,27 @@ export default function App() {
     return raw.includes(1) ? raw : ([1, ...raw] as DifficultyLevel[])
   }, [ws.unlockedPhases])
 
-  // Filtered Practice questions (excludes questions attempted since the last 5:00 AM daily reset)
+  // Filtered Practice questions (isolated for Company Drills; Daily Quest excludes questions attempted since 5:00 AM)
   const filteredQs = useMemo(() => {
+    if (activeCompanyDrill && companyDrillQs.length > 0) return companyDrillQs
     if (reattemptList && reattemptList.length > 0) return reattemptList
     if (timedMode && timedList.length > 0) return timedList
     if (category === 'missed') return questions.filter((q) => ws.missedIds.includes(q.id))
     const cutoff = getLast5AM(nowTick)
     const base = category === 'mixed' ? questions : questions.filter((q) => q.category === category)
     return base.filter((q) => !ws.attemptedAt?.[q.id] || ws.attemptedAt[q.id] < cutoff)
-  }, [category, nowTick, questions, reattemptList, timedList, timedMode, ws.attemptedAt, ws.missedIds])
+  }, [activeCompanyDrill, category, companyDrillQs, nowTick, questions, reattemptList, timedList, timedMode, ws.attemptedAt, ws.missedIds])
 
   const nextUnlockMs = useMemo(() => {
-    if (category === 'missed') return null
+    if (category === 'missed' || activeCompanyDrill) return null
     return msUntilNext5AM(nowTick)
-  }, [category, nowTick])
+  }, [activeCompanyDrill, category, nowTick])
 
   // Keep the question visible while user reads explanation after answering
   const currentQ = selectedOpt !== null && heldQ ? heldQ : filteredQs[qIdx % Math.max(1, filteredQs.length)]
   const isLastQuestion =
     filteredQs.length > 0 &&
-    (timedMode || category === 'missed' || Boolean(reattemptList)
+    (timedMode || category === 'missed' || Boolean(reattemptList) || Boolean(activeCompanyDrill)
       ? qIdx >= filteredQs.length - 1
       : filteredQs.length === 1)
 
@@ -759,7 +763,9 @@ export default function App() {
     (overrideStats?: { answered: number; correct: number; wrongIds: string[] }) => {
       const stats = overrideStats || sessionAns
       const pool =
-        reattemptList && reattemptList.length > 0
+        activeCompanyDrill && companyDrillQs.length > 0
+          ? companyDrillQs
+          : reattemptList && reattemptList.length > 0
           ? reattemptList
           : timedMode && timedList.length > 0
           ? timedList
@@ -768,15 +774,22 @@ export default function App() {
           : filteredQs
       const total = Math.max(stats.answered, pool.length)
       const accuracy = total > 0 ? Math.round((stats.correct / total) * 100) : 0
-      const mode: 'track' | 'missed' | 'timed' = timedMode ? 'timed' : category === 'missed' ? 'missed' : 'track'
-      const label =
-        timedMode
-          ? '15-Q Timed Mock'
-          : category === 'missed'
-          ? 'Missed Questions Review'
-          : category === 'core'
-          ? 'Core CS Track'
-          : `${category.charAt(0).toUpperCase() + category.slice(1)} Track`
+      const mode: 'track' | 'missed' | 'timed' | 'company' = activeCompanyDrill
+        ? 'company'
+        : timedMode
+        ? 'timed'
+        : category === 'missed'
+        ? 'missed'
+        : 'track'
+      const label = activeCompanyDrill
+        ? `${activeCompanyDrill.name} Drill`
+        : timedMode
+        ? '15-Q Timed Mock'
+        : category === 'missed'
+        ? 'Missed Questions Review'
+        : category === 'core'
+        ? 'Core CS Track'
+        : `${category.charAt(0).toUpperCase() + category.slice(1)} Track`
 
       let unlockedNext: DifficultyLevel | null = null
       if (mode === 'track' && total > 0 && accuracy >= 70 && difficulty < 4) {
@@ -807,10 +820,12 @@ export default function App() {
         questionsUsed: pool,
       })
     },
-    [category, difficulty, filteredQs, notify, reattemptList, sessionAns, sessionQs, timedList, timedMode, unlockedPhases, updateWs, ws.sound]
+    [activeCompanyDrill, category, companyDrillQs, difficulty, filteredQs, notify, reattemptList, sessionAns, sessionQs, timedList, timedMode, unlockedPhases, updateWs, ws.sound]
   )
 
   const startTrack = (cat: QuestionCategory) => {
+    setActiveCompanyDrill(null)
+    setCompanyDrillQs([])
     setTimedMode(false)
     setTimedList([])
     setReattemptList(null)
@@ -824,10 +839,31 @@ export default function App() {
     setActiveView('practice')
   }
 
+  const startCompanyDrill = (company: CompanyPattern) => {
+    const bank = COMPANY_DRILLS[company.slug] || COMPANY_DRILLS.tcs
+    setActiveCompanyDrill(company)
+    setCompanyDrillQs(bank)
+    setTimedMode(false)
+    setTimedList([])
+    setReattemptList(null)
+    setTestSummary(null)
+    setSessionQs(bank)
+    setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
+    setQIdx(0)
+    setSelectedOpt(null)
+    setHeldQ(null)
+    setActiveView('practice')
+    notify(`Started ${company.name} Drill (${bank.length} company-specific Qs)`)
+  }
+
   const reattemptCurrentSummary = () => {
     if (!testSummary) return
     const pool = testSummary.questionsUsed.length > 0 ? testSummary.questionsUsed : questions.slice(0, 10)
-    if (testSummary.mode === 'timed') {
+    if (testSummary.mode === 'company' && activeCompanyDrill) {
+      setCompanyDrillQs(pool)
+      setTimedMode(false)
+      setReattemptList(null)
+    } else if (testSummary.mode === 'timed') {
       setTimedList(pool)
       setTimedMode(true)
       setTimedSec(15 * 60)
@@ -994,7 +1030,7 @@ export default function App() {
             [currentQ.category]: { a: cs.a + 1, c: cs.c + (ok ? 1 : 0) },
           },
           missedIds: missed,
-          attemptedAt: { ...(next.attemptedAt || {}), [currentQ.id]: Date.now() },
+          attemptedAt: activeCompanyDrill ? (next.attemptedAt || {}) : { ...(next.attemptedAt || {}), [currentQ.id]: Date.now() },
           daily,
         }
       })
@@ -1008,7 +1044,7 @@ export default function App() {
 
       awardXP(ok ? 15 + qDiff * 5 : 5, ok ? 8 + qDiff * 2 : 2, currentQ.category, currentQ.id, ok)
     },
-    [awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
+    [activeCompanyDrill, awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
   )
 
   const nextQuestion = useCallback(() => {
@@ -1018,12 +1054,12 @@ export default function App() {
     }
     setSelectedOpt(null)
     setHeldQ(null)
-    if (category === 'missed' || timedMode || reattemptList) {
+    if (category === 'missed' || timedMode || reattemptList || activeCompanyDrill) {
       setQIdx((prev) => prev + 1)
     } else {
       setQIdx(0)
     }
-  }, [category, finishCurrentTest, isLastQuestion, reattemptList, timedMode])
+  }, [activeCompanyDrill, category, finishCurrentTest, isLastQuestion, reattemptList, timedMode])
 
   // Keyboard shortcuts for Practice Arena
   useEffect(() => {
@@ -1532,30 +1568,85 @@ export default function App() {
           {/* PRACTICE ARENA */}
           {activeView === 'practice' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(['mixed', 'quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core', 'missed'] as QuestionCategory[]).map(
-                    (c) => (
+              {activeCompanyDrill ? (
+                <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/20 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-blue-600 text-white">
+                        Company Drill
+                      </span>
+                      <span className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+                        {activeCompanyDrill.name}
+                      </span>
+                      <span className="text-[11px] font-mono text-zinc-500">
+                        · {activeCompanyDrill.tier}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {activeCompanyDrill.key_focus.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-zinc-600 dark:text-zinc-400"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {activeCompanyDrill.slug === 'wipro' && (
                       <button
-                        key={c}
-                        onClick={() => startTrack(c)}
-                        className={`h-7 px-3 rounded-md text-xs font-medium capitalize border transition ${
-                          !timedMode && category === c
-                            ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
-                            : 'bg-white dark:bg-[#111113] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
-                        }`}
+                        onClick={() => {
+                          setActiveCompanyDrill(null)
+                          setSpeakTab('essay')
+                          setActiveView('speaking')
+                        }}
+                        className="h-7 px-3 rounded-md border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 text-[11px] font-medium transition"
                       >
-                        {c === 'core' ? 'Core CS' : c === 'missed' ? `Missed (${ws.missedIds.length})` : c}
+                        20m Essay Guard →
                       </button>
-                    )
-                  )}
+                    )}
+                    <button
+                      onClick={() => {
+                        setActiveCompanyDrill(null)
+                        setCompanyDrillQs([])
+                        setTestSummary(null)
+                        setSelectedOpt(null)
+                        setHeldQ(null)
+                        setActiveView('companies')
+                      }}
+                      className="h-7 px-3 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[11px] font-medium text-zinc-700 dark:text-zinc-300 transition"
+                    >
+                      ← Target Companies
+                    </button>
+                  </div>
                 </div>
-                {timedMode && (
-                  <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 tabular-nums">
-                    {String(Math.floor(timedSec / 60)).padStart(2, '0')}:{String(timedSec % 60).padStart(2, '0')}
-                  </span>
-                )}
-              </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(['mixed', 'quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core', 'missed'] as QuestionCategory[]).map(
+                        (c) => (
+                          <button
+                            key={c}
+                            onClick={() => startTrack(c)}
+                            className={`h-7 px-3 rounded-md text-xs font-medium capitalize border transition ${
+                              !timedMode && category === c
+                                ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                                : 'bg-white dark:bg-[#111113] text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                            }`}
+                          >
+                            {c === 'core' ? 'Core CS' : c === 'missed' ? `Missed (${ws.missedIds.length})` : c}
+                          </button>
+                        )
+                      )}
+                    </div>
+                    {timedMode && (
+                      <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 tabular-nums">
+                        {String(Math.floor(timedSec / 60)).padStart(2, '0')}:{String(timedSec % 60).padStart(2, '0')}
+                      </span>
+                    )}
+                  </div>
 
               {/* Phase Difficulty Bar (Locked Progression + Auto Daily Set Status) */}
               <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -1618,6 +1709,8 @@ export default function App() {
                   </span>
                 </div>
               </div>
+                </>
+              )}
 
               {testSummary ? (
                 <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-8 sm:p-10 text-center space-y-6">
@@ -2169,7 +2262,7 @@ export default function App() {
                       ))}
                     </div>
                     <button
-                      onClick={() => (c.slug === 'wipro' ? (setSpeakTab('essay'), setActiveView('speaking')) : startTrack('core'))}
+                      onClick={() => startCompanyDrill(c)}
                       className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline shrink-0"
                     >
                       Drill →
