@@ -225,6 +225,10 @@ export default function App() {
   const [reattemptList, setReattemptList] = useState<Question[] | null>(null)
   const [activeCompanyDrill, setActiveCompanyDrill] = useState<CompanyPattern | null>(null)
   const [companyDrillQs, setCompanyDrillQs] = useState<Question[]>([])
+  const [companyAiLoading, setCompanyAiLoading] = useState(false)
+  const [companyDrillSource, setCompanyDrillSource] = useState<'bank' | 'ai-live' | 'ai-cached'>('bank')
+  const companyCacheRef = useRef<Record<string, Question[]>>({})
+  const companySessionRef = useRef<{ slug: string; startedAt: number } | null>(null)
   const [sessionQs, setSessionQs] = useState<Question[]>([])
   const [sessionAns, setSessionAns] = useState<{ answered: number; correct: number; wrongIds: string[] }>({
     answered: 0,
@@ -854,25 +858,121 @@ export default function App() {
     return null
   }
 
-  const startCompanyDrill = (company: CompanyPattern) => {
+  const startCompanyDrill = async (company: CompanyPattern) => {
     const bank = resolveCompanyDrillBank(company)
     if (!bank || bank.length === 0) {
       notify(`No dedicated drill found for ${company.name} yet`)
       return
     }
+    const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+    const slugKey = (company.slug || company.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+    const cacheKey = `company:${dayKey}:${slugKey}`
+    const cached = companyCacheRef.current[cacheKey]
+    const initialQs = cached && cached.length > 0 ? cached : bank
+    const token = Date.now()
+    companySessionRef.current = { slug: slugKey, startedAt: token }
+
     setActiveCompanyDrill(company)
-    setCompanyDrillQs(bank)
+    setCompanyDrillQs(initialQs)
+    setCompanyDrillSource(cached && cached.length > 0 ? 'ai-cached' : 'bank')
     setTimedMode(false)
     setTimedList([])
     setReattemptList(null)
     setTestSummary(null)
-    setSessionQs(bank)
+    setSessionQs(initialQs)
     setSessionAns({ answered: 0, correct: 0, wrongIds: [] })
     setQIdx(0)
     setSelectedOpt(null)
     setHeldQ(null)
     setActiveView('practice')
-    notify(`Started ${company.name} Drill (${bank.length} company-specific Qs)`)
+
+    if (cached && cached.length > 0) {
+      notify(`Loaded today’s ${company.name} AI Trend Drill (${cached.length} Qs)`)
+      return
+    }
+
+    setCompanyAiLoading(true)
+    try {
+      const dbCat = `company_${slugKey}`
+      if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+        const { data } = await supabase
+          .from('daily_ai_questions')
+          .select('questions')
+          .eq('user_id', profile.id)
+          .eq('day_key', dayKey)
+          .eq('category', dbCat)
+          .eq('difficulty', difficulty)
+          .maybeSingle()
+        if (data?.questions?.length) {
+          const dbQs = data.questions as Question[]
+          companyCacheRef.current[cacheKey] = dbQs
+          if (companySessionRef.current?.slug === slugKey && companySessionRef.current.startedAt === token) {
+            setCompanyDrillQs(dbQs)
+            setSessionQs(dbQs)
+            setCompanyDrillSource('ai-cached')
+            notify(`Loaded today’s ${company.name} AI Trend Drill (${dbQs.length} Qs)`)
+          }
+          return
+        }
+      }
+
+      const res = await fetch('/api/generate-questions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: 'core',
+          difficulty,
+          count: 6,
+          dayKey,
+          userSeed: profile?.id || 'guest',
+          company: {
+            slug: slugKey,
+            name: company.name,
+            focus: company.key_focus,
+            rounds: company.rounds,
+          },
+          trends: trends.slice(0, 4).map((t) => `${t.title}: ${t.summary}`),
+          weakTags,
+          existingPrompts: bank.map((q) => q.prompt),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !Array.isArray(data.questions) || data.questions.length === 0) {
+        notify(`Started ${company.name} FY27 Bank (${bank.length} Qs)`)
+        return
+      }
+      const fresh = data.questions as Question[]
+      companyCacheRef.current[cacheKey] = fresh
+      if (companySessionRef.current?.slug === slugKey && companySessionRef.current.startedAt === token) {
+        setCompanyDrillQs(fresh)
+        setSessionQs(fresh)
+        setCompanyDrillSource('ai-live')
+        setQIdx(0)
+        setSelectedOpt(null)
+        setHeldQ(null)
+        notify(`Generated today’s ${company.name} AI Trend Drill (${fresh.length} Qs)`)
+      }
+
+      if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+        supabase
+          .from('daily_ai_questions')
+          .upsert(
+            {
+              user_id: profile.id,
+              day_key: dayKey,
+              category: dbCat,
+              difficulty,
+              questions: fresh,
+            },
+            { onConflict: 'user_id,day_key,category,difficulty' }
+          )
+          .then(() => {})
+      }
+    } catch {
+      notify(`Started ${company.name} FY27 Bank (${bank.length} Qs)`)
+    } finally {
+      setCompanyAiLoading(false)
+    }
   }
 
   const reattemptCurrentSummary = () => {
@@ -1615,6 +1715,26 @@ export default function App() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <span className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-md border ${
+                      companyAiLoading
+                        ? 'border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400'
+                        : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${
+                        companyAiLoading
+                          ? 'bg-blue-500 animate-pulse'
+                          : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
+                          ? 'bg-emerald-500'
+                          : 'bg-zinc-400'
+                      }`} />
+                      {companyAiLoading
+                        ? 'Syncing Trends…'
+                        : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
+                        ? 'AI Trend Set'
+                        : 'FY27 Bank'}
+                    </span>
                     {activeCompanyDrill.slug === 'wipro' && (
                       <button
                         onClick={() => {

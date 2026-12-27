@@ -64,6 +64,9 @@ export default async function handler(req, res) {
       focus: Array.isArray(body.company.focus) ? body.company.focus.slice(0, 5).map(String) : [],
       rounds: String(body.company.rounds || '').slice(0, 260),
     } : null
+    const trends = Array.isArray(body.trends)
+      ? body.trends.slice(0, 4).map((t) => String(t).slice(0, 180))
+      : []
 
     const phase = PHASE_GUIDE[difficulty]
     const nonce = Math.random().toString(36).slice(2, 8)
@@ -75,7 +78,8 @@ Generate exactly ${count} UNIQUE, REAL EXAM-GRADE multiple-choice questions for 
 - Personalization seed: ${userSeed}-${nonce} (use this to vary scenarios, numbers, domains, and wording so every user gets distinct questions)
 ${company ? `- TARGET COMPANY DRILL: ${company.name}
 - Company Round Pattern: ${company.rounds}
-- Company Focus Topics (prioritize these heavily): ${company.focus.join(', ')}` : `- Track: ${CATEGORY_GUIDE[category]}`}
+- Company Focus Topics (prioritize these heavily): ${company.focus.join(', ')}${trends.length > 0 ? `
+- Current Hiring & Industry Trends to reflect in scenarios/topics:\n${trends.map((t) => `  * ${t}`).join('\n')}` : ''}` : `- Track: ${CATEGORY_GUIDE[category]}`}
 - Difficulty Level: ${phase.name} — ${phase.style}
 - Target solve time per question: ~${phase.targetSec}s
 ${weakTags.length > 0 ? `- Prioritize reinforcing these weak topics from the student's Error Analysis: ${weakTags.join(', ')}` : ''}
