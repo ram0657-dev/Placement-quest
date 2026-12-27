@@ -839,8 +839,27 @@ export default function App() {
     setActiveView('practice')
   }
 
+  const resolveCompanyDrillBank = (company: CompanyPattern): Question[] | null => {
+    const slug = (company.slug || '').toLowerCase().trim()
+    const name = (company.name || '').toLowerCase().trim()
+    if (COMPANY_DRILLS[slug]) return COMPANY_DRILLS[slug]
+    const key = `${slug} ${name}`
+    if (key.includes('tcs')) return COMPANY_DRILLS.tcs
+    if (key.includes('infosys') || key.includes('infy')) return COMPANY_DRILLS.infosys
+    if (key.includes('cognizant') || key.includes('genc')) return COMPANY_DRILLS.cognizant
+    if (key.includes('accenture')) return COMPANY_DRILLS.accenture
+    if (key.includes('wipro')) return COMPANY_DRILLS.wipro
+    if (key.includes('hcl')) return COMPANY_DRILLS.hcltech
+    if (key.includes('zoho')) return COMPANY_DRILLS.zoho
+    return null
+  }
+
   const startCompanyDrill = (company: CompanyPattern) => {
-    const bank = COMPANY_DRILLS[company.slug] || COMPANY_DRILLS.tcs
+    const bank = resolveCompanyDrillBank(company)
+    if (!bank || bank.length === 0) {
+      notify(`No dedicated drill found for ${company.name} yet`)
+      return
+    }
     setActiveCompanyDrill(company)
     setCompanyDrillQs(bank)
     setTimedMode(false)
@@ -1248,7 +1267,9 @@ export default function App() {
   const viewTitles: Record<ViewId, { title: string; subtitle: string }> = {
     overview: { title: 'Dashboard', subtitle: 'Feb 2027 Drive' },
     analytics: { title: 'Analytics & Badges', subtitle: 'Mastery, 28-day heatmap & milestones' },
-    practice: { title: 'Practice Arena', subtitle: timedMode ? '15-Q Timed Mock Test' : 'Keys 1–4 answer · Enter next' },
+    practice: activeCompanyDrill
+      ? { title: `${activeCompanyDrill.name} Drill`, subtitle: `${activeCompanyDrill.tier} · Company-Specific Drill` }
+      : { title: 'Practice Arena', subtitle: timedMode ? '15-Q Timed Mock Test' : 'Keys 1–4 answer · Enter next' },
     sprint: { title: 'Mental Math Sprint', subtitle: '60-second speed round' },
     speaking: { title: 'Speaking & Essay', subtitle: 'JAM, HR & Wipro 200–260w Guard' },
     roadmap: { title: '3-Hour Roadmap', subtitle: 'Phase 1 to Week 5 checklist' },
