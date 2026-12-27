@@ -1366,7 +1366,7 @@ export default function App() {
 
   const viewTitles: Record<ViewId, { title: string; subtitle: string }> = {
     overview: { title: 'Dashboard', subtitle: 'Feb 2027 Drive' },
-    analytics: { title: 'Analytics & Badges', subtitle: 'Mastery, 28-day heatmap & milestones' },
+    analytics: { title: 'Analytics & Badges', subtitle: 'Mastery & milestones' },
     practice: activeCompanyDrill
       ? { title: `${activeCompanyDrill.name} Drill`, subtitle: `${activeCompanyDrill.tier} · Company-Specific Drill` }
       : { title: 'Practice Arena', subtitle: timedMode ? '15-Q Timed Mock Test' : 'Keys 1–4 answer · Enter next' },
@@ -1501,6 +1501,35 @@ export default function App() {
                 </div>
               </div>
 
+              {/* 28-Day Activity */}
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-3.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">28-Day Activity</h3>
+                    <p className="text-xs text-zinc-500">Every solved question or logged drill darkens the cell.</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-2">
+                  {heatmapDays.map((d) => {
+                    const bg =
+                      d.val === 0
+                        ? 'bg-zinc-100 dark:bg-zinc-800/70'
+                        : d.val < 3
+                        ? 'bg-blue-200 dark:bg-blue-900/60'
+                        : d.val < 8
+                        ? 'bg-blue-400 dark:bg-blue-700'
+                        : 'bg-blue-600'
+                    return (
+                      <div
+                        key={d.key}
+                        title={`${d.key}: ${d.val} activities`}
+                        className={`aspect-square rounded-md ${bg} border border-zinc-200/40 dark:border-zinc-700/30`}
+                      />
+                    )
+                  })}
+                </div>
+              </div>
+
               {/* 6 Practice Tracks */}
               <div className="space-y-3">
                 <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
@@ -1587,66 +1616,77 @@ export default function App() {
                   })}
                 </div>
               </div>
+
+              {/* Achieved Badges Only */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                    Achieved Badges ({BADGES.filter((b) => ws.badges.includes(b.id)).length})
+                  </div>
+                  <button
+                    onClick={() => setActiveView('analytics')}
+                    className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  >
+                    View all →
+                  </button>
+                </div>
+                {(() => {
+                  const earned = BADGES.filter((b) => ws.badges.includes(b.id))
+                  if (earned.length === 0) {
+                    return (
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 text-center text-xs text-zinc-500">
+                        No badges unlocked yet — answer your first question to earn <strong>First Spark</strong>.
+                      </div>
+                    )
+                  }
+                  return (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {earned.map((b) => (
+                        <div
+                          key={b.id}
+                          className="p-3.5 rounded-xl border border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/20 text-center space-y-1.5"
+                        >
+                          <Award className="w-5 h-5 mx-auto text-blue-600 dark:text-blue-400" />
+                          <div className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{b.name}</div>
+                          <div className="text-[10px] text-zinc-500">{b.desc}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                })()}
+              </div>
             </>
           )}
 
           {/* ANALYTICS & BADGES */}
           {activeView === 'analytics' && (
             <div className="space-y-4">
-              <div className="grid md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Category Mastery</h3>
-                    <p className="text-xs text-zinc-500">Target: 45% (Week 1) → 70% (Week 4)</p>
-                  </div>
-                  <div className="space-y-3">
-                    {TRACK_CARDS.map((t) => {
-                      const st = ws.catStats[t.id] || { a: 0, c: 0 }
-                      const pct = st.a > 0 ? Math.round((st.c / st.a) * 100) : 0
-                      return (
-                        <div key={t.id} className="space-y-1">
-                          <div className="flex justify-between text-xs">
-                            <span className="font-medium text-zinc-800 dark:text-zinc-200">{t.title}</span>
-                            <span className="font-mono text-zinc-500 tabular-nums">
-                              {pct}% ({st.c}/{st.a})
-                            </span>
-                          </div>
-                          <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${pct >= 70 ? 'bg-emerald-500' : 'bg-blue-600'}`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">Category Mastery</h3>
+                  <p className="text-xs text-zinc-500">Target: 45% (Week 1) → 70% (Week 4)</p>
                 </div>
-
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-4">
-                  <div>
-                    <h3 className="text-sm font-semibold text-zinc-950 dark:text-zinc-50">28-Day Activity</h3>
-                    <p className="text-xs text-zinc-500">Every solved question or logged drill darkens the cell.</p>
-                  </div>
-                  <div className="grid grid-cols-7 gap-2">
-                    {heatmapDays.map((d) => {
-                      const bg =
-                        d.val === 0
-                          ? 'bg-zinc-100 dark:bg-zinc-800/70'
-                          : d.val < 3
-                          ? 'bg-blue-200 dark:bg-blue-900/60'
-                          : d.val < 8
-                          ? 'bg-blue-400 dark:bg-blue-700'
-                          : 'bg-blue-600'
-                      return (
-                        <div
-                          key={d.key}
-                          title={`${d.key}: ${d.val} activities`}
-                          className={`aspect-square rounded-md ${bg} border border-zinc-200/40 dark:border-zinc-700/30`}
-                        />
-                      )
-                    })}
-                  </div>
+                <div className="space-y-3">
+                  {TRACK_CARDS.map((t) => {
+                    const st = ws.catStats[t.id] || { a: 0, c: 0 }
+                    const pct = st.a > 0 ? Math.round((st.c / st.a) * 100) : 0
+                    return (
+                      <div key={t.id} className="space-y-1">
+                        <div className="flex justify-between text-xs">
+                          <span className="font-medium text-zinc-800 dark:text-zinc-200">{t.title}</span>
+                          <span className="font-mono text-zinc-500 tabular-nums">
+                            {pct}% ({st.c}/{st.a})
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${pct >= 70 ? 'bg-emerald-500' : 'bg-blue-600'}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
 
