@@ -1567,10 +1567,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#09090b] overflow-x-clip">
+    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#080C14] overflow-x-clip">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:text-xs focus:font-medium"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[#6366F1] focus:text-white focus:text-xs focus:font-medium"
       >
         Skip to main content
       </a>
@@ -1594,7 +1594,7 @@ export default function App() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar — responsive & overflow-safe from 320px to 1440px */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-zinc-200 dark:border-zinc-800/80 bg-[#fafafa]/90 dark:bg-[#09090b]/90 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-zinc-200 dark:border-slate-800/80 bg-[#fafafa]/90 dark:bg-[#080C14]/85 backdrop-blur-xl flex items-center justify-between gap-2 sm:gap-4">
           <div className="min-w-0 flex items-center gap-2">
             <button
               type="button"

@@ -2,23 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-main: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #f1f5f9;
+  --accent-primary: #6366f1;
+  --accent-secondary: #0891b2;
+  --accent-violet: #8b5cf6;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --color-success: #059669;
+  --color-error: #e11d48;
+  --color-warning: #d97706;
+  --glass-border: rgba(15, 23, 42, 0.08);
+}
+
+.dark {
+  --bg-main: #080c14;
+  --bg-secondary: #101827;
+  --bg-elevated: #172337;
+  --accent-primary: #6366f1;
+  --accent-secondary: #22d3ee;
+  --accent-violet: #8b5cf6;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --color-success: #34d399;
+  --color-error: #fb7185;
+  --color-warning: #fbbf24;
+  --glass-border: rgba(148, 163, 184, 0.14);
+}
+
 @layer base {
   html {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     overflow-x: clip;
+    scroll-behavior: smooth;
   }
 
   * {
-    @apply border-zinc-200 dark:border-zinc-800/80;
+    @apply border-zinc-200 dark:border-slate-800/80;
   }
 
   body {
-    @apply bg-[#fafafa] text-zinc-950 dark:bg-[#09090b] dark:text-zinc-100;
+    font-family: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
     overflow-x: clip;
   }
 
+  h1, h2, .font-heading {
+    font-family: 'Space Grotesk', 'Geist', system-ui, sans-serif;
+  }
+
   :focus-visible {
-    @apply outline-none ring-2 ring-blue-500/60 ring-offset-2 ring-offset-[#fafafa] dark:ring-offset-[#09090b];
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(8, 12, 20, 0.9), 0 0 0 4px rgba(99, 102, 241, 0.75);
   }
 }
 
@@ -26,7 +64,63 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle Linear-style scrollbar */
+/* Obsidian Glass Surfaces */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.dark .glass-panel {
+  background: linear-gradient(180deg, rgba(23, 35, 55, 0.72) 0%, rgba(16, 24, 39, 0.82) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  box-shadow: 0 18px 50px -24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(241, 245, 249, 0.06);
+}
+
+.obsidian-grid {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 15%, black 18%, transparent 80%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 15%, black 18%, transparent 80%);
+}
+
+/* Subtle motion keyframes */
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-float-slow {
+  animation: float-slow 6.5s ease-in-out infinite;
+}
+
+.animate-reveal {
+  animation: reveal-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float-slow,
+  .animate-reveal,
+  .animate-pulse {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Refined scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -35,18 +129,18 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.25);
+  background: rgba(148, 163, 184, 0.24);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 113, 122, 0.45);
+  background: rgba(148, 163, 184, 0.42);
 }
 
 /* Quiet keyboard shortcut pill */
 .kbd {
-  @apply inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-medium rounded border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400;
+  @apply inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-medium rounded border border-zinc-200 dark:border-slate-700/80 bg-zinc-50 dark:bg-[#101827] text-zinc-600 dark:text-[#94A3B8];
 }
 
 .skeleton {
-  @apply animate-pulse rounded-md bg-zinc-200/75 dark:bg-zinc-800/75;
+  @apply animate-pulse rounded-md bg-zinc-200/75 dark:bg-slate-800/75;
 }

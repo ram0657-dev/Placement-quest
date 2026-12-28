@@ -95,16 +95,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Top workspace header */}
         <div className="px-3 py-2.5 flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800/60">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0">
-              <Compass className="w-4 h-4" strokeWidth={2} aria-hidden="true" />
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#6366F1] to-[#22D3EE] text-[#080C14] flex items-center justify-center shrink-0">
+              <Compass className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
-                <div className="text-[13px] font-semibold tracking-tight truncate text-zinc-950 dark:text-zinc-50">
+                <div className="font-display text-[13px] font-semibold tracking-tight truncate text-zinc-950 dark:text-[#F1F5F9]">
                   Placement Quest
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] text-zinc-600 dark:text-zinc-400">
-                  <span className={`w-1.5 h-1.5 rounded-full ${isLiveDb ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                <div className="flex items-center gap-1.5 text-[10px] text-zinc-600 dark:text-[#94A3B8]">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isLiveDb ? 'bg-[#34D399]' : 'bg-[#FBBF24]'}`} />
                   {isLiveDb ? 'Live Realtime DB' : 'v2 · Local Preview'}
                 </div>
               </div>
@@ -271,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       {/* Desktop sticky sidebar */}
       <aside
-        className={`hidden lg:flex shrink-0 h-screen sticky top-0 border-r border-zinc-200 dark:border-zinc-800/80 bg-[#fafafa] dark:bg-[#09090b] flex-col transition-all duration-200 ${
+        className={`hidden lg:flex shrink-0 h-screen sticky top-0 border-r border-zinc-200 dark:border-slate-800/80 bg-[#fafafa] dark:bg-[#0B111E] flex-col transition-all duration-200 ${
           collapsed ? 'w-[64px]' : 'w-[240px]'
         }`}
       >
@@ -287,11 +287,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           aria-label="Navigation menu"
         >
           <div
-            className="fixed inset-0 bg-black/50 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#080C14]/70 backdrop-blur-[2px]"
             onClick={onCloseMobile}
             aria-hidden="true"
           />
-          <aside className="relative z-10 w-[min(82vw,280px)] h-full bg-[#fafafa] dark:bg-[#09090b] border-r border-zinc-200 dark:border-zinc-800 flex flex-col shadow-2xl">
+          <aside className="relative z-10 w-[min(82vw,280px)] h-full bg-[#fafafa] dark:bg-[#0B111E] border-r border-zinc-200 dark:border-slate-800 flex flex-col shadow-2xl">
             {renderContent(true)}
           </aside>
         </div>
