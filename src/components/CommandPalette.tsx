@@ -16,6 +16,9 @@ import {
   RefreshCw,
   LogOut,
   CornerDownLeft,
+  FileCheck2,
+  Code2,
+  CalendarDays,
 } from 'lucide-react'
 import type { ViewId } from '../types'
 
@@ -47,8 +50,11 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { id: 'overview', group: 'Navigate', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => onNavigate('overview') },
       { id: 'analytics', group: 'Navigate', label: 'Open Analytics, Heatmap & Badges', icon: BarChart3, run: () => onNavigate('analytics') },
       { id: 'practice', group: 'Navigate', label: 'Open Practice Arena', icon: Target, run: () => onNavigate('practice') },
+      { id: 'mock_exam', group: 'Navigate', label: 'Open Company Mock Examinations', icon: FileCheck2, run: () => onNavigate('mock_exam') },
+      { id: 'coding', group: 'Navigate', label: 'Open Coding Practice Arena', icon: Code2, run: () => onNavigate('coding') },
       { id: 'sprint', group: 'Navigate', label: 'Start 60s Mental Math Sprint', icon: Timer, run: () => onNavigate('sprint') },
       { id: 'speaking', group: 'Navigate', label: 'Open Speaking & Wipro Essay Guard', icon: Mic, run: () => onNavigate('speaking') },
+      { id: 'planner', group: 'Navigate', label: 'Open Study Planner & Readiness', icon: CalendarDays, run: () => onNavigate('planner') },
       { id: 'roadmap', group: 'Navigate', label: 'Open 3-Hour Roadmap', icon: CheckSquare, run: () => onNavigate('roadmap') },
       { id: 'companies', group: 'Navigate', label: 'View 2026–27 Target Companies', icon: Building2, run: () => onNavigate('companies') },
       { id: 'trends', group: 'Navigate', label: 'View Tech Reports & AI Trends', icon: TrendingUp, run: () => onNavigate('trends') },

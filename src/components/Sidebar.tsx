@@ -17,6 +17,9 @@ import {
   Moon,
   LogOut,
   Search,
+  FileCheck2,
+  Code2,
+  CalendarDays,
 } from 'lucide-react'
 import { calcLevel } from '../data/seed'
 import type { UserProfile, ViewId } from '../types'
@@ -40,8 +43,11 @@ const NAV_ITEMS: { id: ViewId; label: string; icon: React.ComponentType<any>; se
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard, section: 'Overview' },
   { id: 'analytics', label: 'Analytics & Badges', icon: BarChart3, section: 'Overview' },
   { id: 'practice', label: 'Practice Arena', icon: Target, section: 'Practice' },
+  { id: 'mock_exam', label: 'Company Mocks', icon: FileCheck2, section: 'Practice' },
+  { id: 'coding', label: 'Coding Arena', icon: Code2, section: 'Practice' },
   { id: 'sprint', label: 'Mental Math Sprint', icon: Timer, section: 'Practice' },
   { id: 'speaking', label: 'Speaking & Essay', icon: Mic, section: 'Practice' },
+  { id: 'planner', label: 'Study Planner', icon: CalendarDays, section: 'Drive Plan' },
   { id: 'roadmap', label: '3-Hour Roadmap', icon: CheckSquare, section: 'Drive Plan' },
   { id: 'companies', label: 'Target Companies', icon: Building2, section: 'Drive Plan' },
   { id: 'trends', label: 'Tech Reports & AI', icon: TrendingUp, section: 'Drive Plan' },

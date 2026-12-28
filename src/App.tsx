@@ -36,7 +36,11 @@ import {
 import { AuthScreen } from './components/AuthScreen'
 import { CommandPalette } from './components/CommandPalette'
 import { ErrorAnalysis } from './components/ErrorAnalysis'
+import { MockExamArena } from './components/MockExamArena'
+import { CodingArena } from './components/CodingArena'
+import { StudyPlanner } from './components/StudyPlanner'
 import { Sidebar } from './components/Sidebar'
+import type { MockExamReport } from './data/mockExamPatterns'
 import {
   AI_FRESHER_ROLES,
   BADGES,
@@ -193,6 +197,38 @@ export default function App() {
 
   const [activeView, setActiveView] = useState<ViewId>('overview')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mockReports, setMockReports] = useState<MockExamReport[]>(() => {
+    try {
+      const raw = localStorage.getItem('pq_mock_reports_v1')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
+  const [solvedCodingIds, setSolvedCodingIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('pq_coding_solved_v1')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
+  const [studyHoursPerDay, setStudyHoursPerDay] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem('pq_study_hours_v1')
+      return raw ? Math.max(1, Math.min(6, Number(raw) || 2.5)) : 2.5
+    } catch {
+      return 2.5
+    }
+  })
+  const [planDoneIds, setPlanDoneIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('pq_planner_done_v1')
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -1493,7 +1529,10 @@ export default function App() {
       ? { title: `${activeCompanyDrill.name} Drill`, subtitle: `${activeCompanyDrill.tier} · Company-Specific Drill` }
       : { title: 'Practice Arena', subtitle: timedMode ? '15-Q Timed Mock Test' : 'Keys 1–4 answer · Enter next' },
     sprint: { title: 'Mental Math Sprint', subtitle: '60-second speed round' },
+    mock_exam: { title: 'Company Mock Exams', subtitle: 'TCS, Infosys, Wipro, Deloitte & HCLTech' },
+    coding: { title: 'Coding Practice Arena', subtitle: 'Isolated Web Worker sandbox · timeout guarded' },
     speaking: { title: 'Speaking & Essay', subtitle: 'JAM, HR & Wipro 200–260w Guard' },
+    planner: { title: 'Study Planner & Readiness', subtitle: 'Transparent scoring & drive-date schedule' },
     roadmap: { title: '3-Hour Roadmap', subtitle: 'Phase 1 to Week 5 checklist' },
     companies: { title: 'Target Companies', subtitle: 'Late-Dec 2026 / FY27 patterns' },
     trends: { title: 'Tech Reports & AI', subtitle: 'NASSCOM, Naukri, foundit & Deloitte (Dec 2026)' },
@@ -1778,6 +1817,131 @@ export default function App() {
                 })()}
               </div>
             </>
+          )}
+
+          {/* COMPANY MOCK EXAMS */}
+          {activeView === 'mock_exam' && (
+            <MockExamArena
+              reports={mockReports}
+              onSaveReport={(report) => {
+                setMockReports((prev) => {
+                  const next = [report, ...prev].slice(0, 30)
+                  try {
+                    localStorage.setItem('pq_mock_reports_v1', JSON.stringify(next))
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                  return next
+                })
+                notify(`${report.companyName} mock saved (${report.rawScore}/${report.maxScore})`)
+              }}
+              onRecordAttempt={(q, selectedIdx, timeTakenMs) => {
+                const ok = selectedIdx === q.answer_index
+                const qDiff: DifficultyLevel = q.difficulty || 2
+                const dayKey = getISTDayKey()
+                const attemptRow: QuestionAttempt = {
+                  id: `mock-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                  question_id: q.id,
+                  category: q.category,
+                  tag: q.tag,
+                  difficulty: qDiff,
+                  prompt: q.prompt,
+                  options: q.options,
+                  answer_index: q.answer_index,
+                  selected_index: selectedIdx,
+                  is_correct: ok,
+                  time_taken_ms: timeTakenMs,
+                  error_type: null,
+                  explanation: q.explanation,
+                  day_key: dayKey,
+                  source: q.source || 'bank',
+                  attempted_at: new Date().toISOString(),
+                }
+                setAttempts((prev) => [attemptRow, ...prev].slice(0, 120))
+                updateWs((prev) => {
+                  const cs = prev.catStats[q.category] || { a: 0, c: 0 }
+                  return {
+                    ...prev,
+                    totalAns: prev.totalAns + 1,
+                    totalCorrect: prev.totalCorrect + (ok ? 1 : 0),
+                    catStats: {
+                      ...prev.catStats,
+                      [q.category]: { a: cs.a + 1, c: cs.c + (ok ? 1 : 0) },
+                    },
+                  }
+                })
+              }}
+              onOpenCoding={() => setActiveView('coding')}
+            />
+          )}
+
+          {/* CODING PRACTICE ARENA */}
+          {activeView === 'coding' && (
+            <CodingArena
+              solvedIds={solvedCodingIds}
+              onMarkSolved={(problemId) => {
+                setSolvedCodingIds((prev) => {
+                  if (prev.includes(problemId)) return prev
+                  const next = [...prev, problemId]
+                  try {
+                    localStorage.setItem('pq_coding_solved_v1', JSON.stringify(next))
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                  return next
+                })
+                notify('All test cases passed! Problem marked solved.')
+              }}
+            />
+          )}
+
+          {/* STUDY PLANNER & READINESS */}
+          {activeView === 'planner' && (
+            <StudyPlanner
+              targetDriveDate={profile.target_drive_date}
+              onChangeDriveDate={(date) => {
+                setProfile((p) => (p ? { ...p, target_drive_date: date } : p))
+                if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+                  supabase.from('profiles').update({ target_drive_date: date }).eq('id', profile.id).then(() => {})
+                }
+              }}
+              hoursPerDay={studyHoursPerDay}
+              onChangeHoursPerDay={(hours) => {
+                setStudyHoursPerDay(hours)
+                try {
+                  localStorage.setItem('pq_study_hours_v1', String(hours))
+                } catch {
+                  // ignore storage quota errors
+                }
+              }}
+              totalAns={ws.totalAns}
+              totalCorrect={ws.totalCorrect}
+              catStats={ws.catStats}
+              mockReports={mockReports}
+              solvedCodingIds={solvedCodingIds}
+              streak={ws.streak}
+              roadmapDoneCount={ws.roadmapDone.length}
+              roadmapTotalCount={DEFAULT_ROADMAP.length}
+              completedPlanTaskIds={planDoneIds}
+              onTogglePlanTask={(taskId) => {
+                setPlanDoneIds((prev) => {
+                  const next = prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+                  try {
+                    localStorage.setItem('pq_planner_done_v1', JSON.stringify(next))
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                  return next
+                })
+              }}
+              onNavigate={(view, cat) => {
+                if (view === 'practice' && cat) {
+                  startTrack(cat)
+                } else {
+                  setActiveView(view)
+                }
+              }}
+            />
           )}
 
           {/* ANALYTICS & BADGES */}
