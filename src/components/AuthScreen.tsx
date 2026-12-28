@@ -45,7 +45,7 @@ const COMPANIES = ['TCS NQT', 'Infosys DSE / SP', 'Deloitte', 'Wipro Turbo', 'HC
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
   const [authOpen, setAuthOpen] = useState(false)
-  const [mode, setMode] = useState<'signin' | 'signup'>('signup')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signup')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
@@ -61,7 +61,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const openModal = (nextMode: 'signin' | 'signup') => {
+  const openModal = (nextMode: 'signin' | 'signup' | 'forgot') => {
     setMode(nextMode)
     setMessage(null)
     setAuthOpen(true)
@@ -72,15 +72,28 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
     setMessage(null)
 
     if (!isSupabaseConfigured || !supabase) {
+      if (mode === 'forgot') {
+        setMessage({ type: 'error', text: 'Password recovery requires Supabase Auth to be configured.' })
+        return
+      }
       onDemoLogin(fullName.trim() || email.split('@')[0] || 'Candidate')
       return
     }
 
     setLoading(true)
     try {
-      if (mode === 'signup') {
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin,
+        })
+        if (error) throw error
+        setMessage({
+          type: 'success',
+          text: 'Password reset link sent! Check your email inbox (and spam folder).',
+        })
+      } else if (mode === 'signup') {
         const { error } = await supabase.auth.signUp({
-          email,
+          email: email.trim(),
           password,
           options: { data: { full_name: fullName.trim() || email.split('@')[0] } },
         })
@@ -90,7 +103,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
           text: 'Account created! Check your inbox to verify your email, or sign in right away.',
         })
       } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
         if (error) throw error
       }
     } catch (err: any) {
@@ -610,18 +623,34 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
                   className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                 />
               </label>
-              <label className="block">
-                <span className="text-xs font-medium block mb-1">Password</span>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                />
-              </label>
+              {mode !== 'forgot' && (
+                <label className="block">
+                  <span className="flex items-center justify-between text-xs font-medium mb-1">
+                    <span>Password</span>
+                    {mode === 'signin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot')
+                          setMessage(null)
+                        }}
+                        className="text-[11px] font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </span>
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  />
+                </label>
+              )}
 
               <button
                 type="submit"
@@ -632,24 +661,47 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                 ) : (
                   <>
-                    {mode === 'signup' ? 'Create account' : 'Sign in'} <ArrowRight className="w-3.5 h-3.5" />
+                    {mode === 'forgot'
+                      ? 'Send reset link'
+                      : mode === 'signup'
+                      ? 'Create account'
+                      : 'Sign in'}{' '}
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </>
                 )}
               </button>
             </form>
 
             <p className="mt-4 text-center text-xs text-zinc-500">
-              {mode === 'signup' ? 'Already have an account? ' : 'New to Placement Quest? '}
-              <button
-                type="button"
-                onClick={() => {
-                  setMode(mode === 'signup' ? 'signin' : 'signup')
-                  setMessage(null)
-                }}
-                className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
-              >
-                {mode === 'signup' ? 'Sign in' : 'Create account'}
-              </button>
+              {mode === 'forgot' ? (
+                <>
+                  Remembered your password?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin')
+                      setMessage(null)
+                    }}
+                    className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                  >
+                    Back to sign in
+                  </button>
+                </>
+              ) : (
+                <>
+                  {mode === 'signup' ? 'Already have an account? ' : 'New to Placement Quest? '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode(mode === 'signup' ? 'signin' : 'signup')
+                      setMessage(null)
+                    }}
+                    className="text-blue-600 dark:text-blue-400 font-medium hover:underline"
+                  >
+                    {mode === 'signup' ? 'Sign in' : 'Create account'}
+                  </button>
+                </>
+              )}
             </p>
           </div>
         </div>

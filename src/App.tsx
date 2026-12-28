@@ -53,6 +53,22 @@ import {
 } from './data/seed'
 import { COMPANY_DRILLS } from './data/companyDrills'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
+import { filterValidUniqueQuestions } from './lib/questionValidator'
+import {
+  clearActiveSession,
+  enqueueWrite,
+  loadActiveSession,
+  loadPendingWrites,
+  removePendingWrite,
+  saveActiveSession,
+} from './lib/syncQueue'
+import {
+  formatUnlockTime,
+  getISTCalendarKey as todayKey,
+  getISTDayKey,
+  getLast5AMIST as getLast5AM,
+  msUntilNext5AMIST as msUntilNext5AM,
+} from './lib/timeUtils'
 import type {
   CompanyPattern,
   DifficultyLevel,
@@ -74,32 +90,6 @@ const PHASE_META: Record<DifficultyLevel, { short: string; label: string; target
   2: { short: 'P2 · Standard', label: 'Phase 2 · Standard', targetSec: 60 },
   3: { short: 'P3 · Hard', label: 'Phase 3 · Hard', targetSec: 75 },
   4: { short: 'P4 · Elite', label: 'Phase 4 · Elite', targetSec: 90 },
-}
-
-function getLast5AM(now = Date.now()) {
-  const d = new Date(now)
-  const reset = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5, 0, 0, 0)
-  if (now < reset.getTime()) reset.setDate(reset.getDate() - 1)
-  return reset.getTime()
-}
-
-function msUntilNext5AM(now = Date.now()) {
-  const d = new Date(now)
-  const next = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 5, 0, 0, 0)
-  if (now >= next.getTime()) next.setDate(next.getDate() + 1)
-  return Math.max(0, next.getTime() - now)
-}
-
-function formatUnlockTime(ms: number) {
-  const totalMin = Math.max(1, Math.ceil(ms / 60000))
-  const h = Math.floor(totalMin / 60)
-  const m = totalMin % 60
-  return h > 0 ? `${h}h ${m}m` : `${m}m`
-}
-
-function todayKey() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function defaultWorkspace(): LocalWorkspaceState {
@@ -194,6 +184,11 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false)
   const [profile, setProfile] = useState<UserProfile | null>(null)
   const [ws, setWs] = useState<LocalWorkspaceState>(() => loadWorkspace())
+  const [recoveryOpen, setRecoveryOpen] = useState(false)
+  const [newPassword, setNewPassword] = useState('')
+  const [recoveryLoading, setRecoveryLoading] = useState(false)
+  const [recoveryMsg, setRecoveryMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
+  const sessionRestoredRef = useRef(false)
 
   const [activeView, setActiveView] = useState<ViewId>('overview')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -271,7 +266,7 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !profile || profile.isDemo) return
     setLoadingAttempts(true)
-    const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+    const dayKey = getISTDayKey()
     Promise.all([
       supabase
         .from('question_attempts')
@@ -319,7 +314,7 @@ export default function App() {
   const generateAIQuestions = useCallback(
     async (targetCat: QuestionCategory, diff: DifficultyLevel, forceNew = false) => {
       const cat = targetCat === 'missed' ? 'mixed' : targetCat
-      const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+      const dayKey = getISTDayKey()
       setAiLoading(true)
       try {
         if (!forceNew && isSupabaseConfigured && supabase && profile && !profile.isDemo) {
@@ -362,7 +357,20 @@ export default function App() {
           return
         }
 
-        const fresh = data.questions as Question[]
+        const fallbackCat = cat === 'mixed' ? 'quant' : cat
+        const validated = filterValidUniqueQuestions(
+          data.questions,
+          [...questions, ...attempts],
+          fallbackCat,
+          diff
+        )
+        const fresh = validated.accepted
+        if (fresh.length === 0) {
+          setAiStatus('fallback')
+          notify('Using verified local question bank (no new unique AI questions)')
+          return
+        }
+
         setQuestions((prev) => {
           const seen = new Set(prev.map((q) => q.id))
           return [...fresh.filter((q) => !seen.has(q.id)), ...prev]
@@ -371,7 +379,9 @@ export default function App() {
         setSelectedOpt(null)
         setHeldQ(null)
         setAiStatus('live')
-        notify(`Generated ${fresh.length} fresh AI questions (${PHASE_META[diff].short})`)
+        notify(
+          `Loaded ${fresh.length} validated AI questions (${PHASE_META[diff].short})`
+        )
 
         if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
           supabase
@@ -401,7 +411,7 @@ export default function App() {
   // Automatically load/generate today's fresh AI question set (keyed by 5:00 AM daily reset)
   useEffect(() => {
     if (activeView !== 'practice' || category === 'missed' || timedMode || reattemptList || testSummary || activeCompanyDrill) return
-    const dayKey = new Date(getLast5AM(nowTick)).toISOString().slice(0, 10)
+    const dayKey = getISTDayKey(nowTick)
     const key = `${dayKey}:${category}:${difficulty}`
     if (autoFetchedRef.current.has(key)) return
     autoFetchedRef.current.add(key)
@@ -475,6 +485,78 @@ export default function App() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(ws))
     } catch {}
   }, [ws])
+
+  // Flush queued offline database writes on login and when connection returns
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !profile || profile.isDemo) return
+    const flush = async () => {
+      const pending = loadPendingWrites().filter((w) => w.userId === profile.id)
+      if (pending.length === 0) return
+      let flushed = 0
+      for (const item of pending) {
+        try {
+          const { error } = await supabase!.from(item.table).insert(item.payload)
+          if (!error) {
+            removePendingWrite(item.id)
+            flushed++
+          }
+        } catch {}
+      }
+      if (flushed > 0) notify(`Synced ${flushed} queued attempt${flushed > 1 ? 's' : ''} to cloud`)
+    }
+    flush()
+    window.addEventListener('online', flush)
+    return () => window.removeEventListener('online', flush)
+  }, [notify, profile])
+
+  // Restore incomplete practice session after accidental refresh/disconnect
+  useEffect(() => {
+    if (!profile || sessionRestoredRef.current) return
+    sessionRestoredRef.current = true
+    const snap = loadActiveSession(profile.id, getISTDayKey())
+    if (!snap) return
+    if (snap.activeCompanyDrill && snap.companyDrillQs.length > 0) {
+      setActiveCompanyDrill(snap.activeCompanyDrill)
+      setCompanyDrillQs(snap.companyDrillQs)
+    }
+    if (snap.timedMode && snap.timedList.length > 0 && snap.timedSec > 0) {
+      setTimedMode(true)
+      setTimedList(snap.timedList)
+      setTimedSec(snap.timedSec)
+    }
+    setCategory(snap.category)
+    setDifficulty(snap.difficulty)
+    setQIdx(snap.qIdx)
+    setSessionQs(snap.sessionQs || [])
+    setSessionAns(snap.sessionAns || { answered: 0, correct: 0, wrongIds: [] })
+    setActiveView('practice')
+    notify('Restored your incomplete practice session')
+  }, [notify, profile])
+
+  // Persist active practice session while in progress; clear on completion
+  useEffect(() => {
+    if (!profile) return
+    if (testSummary || activeView !== 'practice') {
+      if (testSummary) clearActiveSession()
+      return
+    }
+    if (sessionAns.answered === 0 && !timedMode && !activeCompanyDrill) return
+    saveActiveSession({
+      userId: profile.id,
+      dayKey: getISTDayKey(),
+      category,
+      qIdx,
+      difficulty,
+      timedMode,
+      timedSec,
+      timedList,
+      activeCompanyDrill,
+      companyDrillQs,
+      sessionQs,
+      sessionAns,
+      savedAt: Date.now(),
+    })
+  }, [activeCompanyDrill, activeView, category, companyDrillQs, difficulty, profile, qIdx, sessionAns, sessionQs, testSummary, timedList, timedMode, timedSec])
 
   const updateWs = useCallback(
     (updater: (prev: LocalWorkspaceState) => LocalWorkspaceState) => {
@@ -597,7 +679,12 @@ export default function App() {
       setAuthReady(true)
     })
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecoveryMsg(null)
+        setNewPassword('')
+        setRecoveryOpen(true)
+      }
       if (session?.user) loadProfile(session.user.id, session.user.email || '')
       else {
         cloudHydratedRef.current = false
@@ -718,16 +805,22 @@ export default function App() {
       })
 
       if (isSupabaseConfigured && supabase && profile && !profile.isDemo && cat) {
+        const progressPayload = {
+          user_id: profile.id,
+          category: cat,
+          question_id: qId,
+          is_correct: ok,
+          xp_earned: deltaXP,
+        }
+        const writeId = `prog-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
         supabase
           .from('user_progress')
-          .insert({
-            user_id: profile.id,
-            category: cat,
-            question_id: qId,
-            is_correct: ok,
-            xp_earned: deltaXP,
+          .insert(progressPayload)
+          .then(({ error }) => {
+            if (error) {
+              enqueueWrite({ id: writeId, table: 'user_progress', userId: profile.id, payload: progressPayload, createdAt: Date.now() })
+            }
           })
-          .then(() => {})
       }
     },
     [notify, profile, updateWs]
@@ -864,7 +957,7 @@ export default function App() {
       notify(`No dedicated drill found for ${company.name} yet`)
       return
     }
-    const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+    const dayKey = getISTDayKey()
     const slugKey = (company.slug || company.name).toLowerCase().replace(/[^a-z0-9]+/g, '-')
     const cacheKey = `company:${dayKey}:${slugKey}`
     const cached = companyCacheRef.current[cacheKey]
@@ -1081,7 +1174,7 @@ export default function App() {
 
       playBeep(ws.sound, ok ? 659 : 220, ok ? 0.14 : 0.18, 0.05)
 
-      const dayKey = new Date(getLast5AM()).toISOString().slice(0, 10)
+      const dayKey = getISTDayKey()
       const attemptRow: QuestionAttempt = {
         id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         question_id: currentQ.id,
@@ -1103,26 +1196,32 @@ export default function App() {
       setAttempts((prev) => [attemptRow, ...prev].slice(0, 120))
 
       if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
+        const attemptPayload = {
+          user_id: profile.id,
+          question_id: currentQ.id,
+          category: currentQ.category,
+          tag: currentQ.tag,
+          difficulty: qDiff,
+          prompt: currentQ.prompt,
+          options: currentQ.options,
+          answer_index: currentQ.answer_index,
+          selected_index: idx,
+          is_correct: ok,
+          time_taken_ms: timeTakenMs,
+          error_type: errorType,
+          explanation: currentQ.explanation,
+          day_key: dayKey,
+          source: currentQ.source || 'bank',
+        }
+        const writeId = `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
         supabase
           .from('question_attempts')
-          .insert({
-            user_id: profile.id,
-            question_id: currentQ.id,
-            category: currentQ.category,
-            tag: currentQ.tag,
-            difficulty: qDiff,
-            prompt: currentQ.prompt,
-            options: currentQ.options,
-            answer_index: currentQ.answer_index,
-            selected_index: idx,
-            is_correct: ok,
-            time_taken_ms: timeTakenMs,
-            error_type: errorType,
-            explanation: currentQ.explanation,
-            day_key: dayKey,
-            source: currentQ.source || 'bank',
+          .insert(attemptPayload)
+          .then(({ error }) => {
+            if (error) {
+              enqueueWrite({ id: writeId, table: 'question_attempts', userId: profile.id, payload: attemptPayload, createdAt: Date.now() })
+            }
           })
-          .then(() => {})
       }
 
       updateWs((prev) => {
@@ -2772,6 +2871,74 @@ export default function App() {
         onSignOut={handleSignOut}
         isDark={isDark}
       />
+
+      {recoveryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-6 shadow-2xl space-y-4">
+            <div>
+              <h3 className="text-base font-semibold text-zinc-950 dark:text-zinc-50">Set a new password</h3>
+              <p className="text-xs text-zinc-500 mt-1">Enter your new password (at least 6 characters) to finish recovery.</p>
+            </div>
+            {recoveryMsg && (
+              <div className={`text-xs px-3 py-2 rounded-lg border ${
+                recoveryMsg.type === 'error'
+                  ? 'border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'
+                  : 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400'
+              }`}>
+                {recoveryMsg.text}
+              </div>
+            )}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault()
+                if (!supabase) return
+                setRecoveryMsg(null)
+                setRecoveryLoading(true)
+                try {
+                  const { error } = await supabase.auth.updateUser({ password: newPassword })
+                  if (error) throw error
+                  setRecoveryMsg({ type: 'success', text: 'Password updated! You can now continue.' })
+                  setTimeout(() => {
+                    setRecoveryOpen(false)
+                    setNewPassword('')
+                  }, 1000)
+                } catch (err: any) {
+                  setRecoveryMsg({ type: 'error', text: err?.message || 'Could not update password.' })
+                } finally {
+                  setRecoveryLoading(false)
+                }
+              }}
+              className="space-y-3"
+            >
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password"
+                className="w-full h-9 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRecoveryOpen(false)}
+                  className="h-8 px-3 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-600 dark:text-zinc-400"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={recoveryLoading}
+                  className="h-8 px-4 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium"
+                >
+                  {recoveryLoading ? 'Updating…' : 'Update password'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {toast && (
         <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-lg text-xs font-medium text-zinc-900 dark:text-zinc-100">
