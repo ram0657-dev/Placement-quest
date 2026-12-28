@@ -5,6 +5,7 @@
 @layer base {
   html {
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    overflow-x: clip;
   }
 
   * {
@@ -13,6 +14,11 @@
 
   body {
     @apply bg-[#fafafa] text-zinc-950 dark:bg-[#09090b] dark:text-zinc-100;
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-blue-500/60 ring-offset-2 ring-offset-[#fafafa] dark:ring-offset-[#09090b];
   }
 }
 
@@ -38,5 +44,9 @@
 
 /* Quiet keyboard shortcut pill */
 .kbd {
-  @apply inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-medium rounded border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-900 text-zinc-500 dark:text-zinc-400;
+  @apply inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] font-mono font-medium rounded border border-zinc-200 dark:border-zinc-700/80 bg-zinc-50 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400;
+}
+
+.skeleton {
+  @apply animate-pulse rounded-md bg-zinc-200/75 dark:bg-zinc-800/75;
 }

@@ -527,12 +527,37 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
         </div>
 
         {loading ? (
-          <div className="py-8 text-center text-xs text-zinc-400 font-mono">Loading attempt history…</div>
+          <div role="status" aria-live="polite" aria-label="Loading attempt history" className="space-y-2.5">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="rounded-lg border border-zinc-200 dark:border-zinc-800 p-4 space-y-2.5">
+                <div className="flex justify-between gap-4">
+                  <div className="skeleton h-3.5 w-32" />
+                  <div className="skeleton h-3.5 w-24" />
+                </div>
+                <div className="skeleton h-4 w-full" />
+                <div className="grid sm:grid-cols-2 gap-2">
+                  <div className="skeleton h-8 w-full" />
+                  <div className="skeleton h-8 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : filteredWrong.length === 0 ? (
-          <div className="py-8 text-center text-xs text-zinc-500">
-            {stats.total === 0
-              ? 'Attempt questions in the Practice Arena to build your Error Track Analysis.'
-              : 'No errors match this filter — clean streak!'}
+          <div className="rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 py-8 px-4 text-center space-y-2.5">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
+              {stats.total === 0
+                ? 'No practice history yet. Complete a few questions in the Practice Arena to unlock Error Track Analysis, mastery scores, and spaced repetition.'
+                : 'No errors match this filter — clean streak!'}
+            </p>
+            {stats.total === 0 && (
+              <button
+                type="button"
+                onClick={() => onPracticeWeak('mixed')}
+                className="min-h-[38px] px-4 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition"
+              >
+                Start First Practice Set →
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-2.5 max-h-[560px] overflow-y-auto pr-1">

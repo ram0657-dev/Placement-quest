@@ -75,11 +75,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     )
   }, [commands, query])
 
+  const previousFocusRef = useRef<HTMLElement | null>(null)
+
   useEffect(() => {
     if (open) {
+      previousFocusRef.current = document.activeElement as HTMLElement | null
       setQuery('')
       setIndex(0)
       setTimeout(() => inputRef.current?.focus(), 10)
+    } else if (previousFocusRef.current) {
+      previousFocusRef.current.focus()
+      previousFocusRef.current = null
     }
   }, [open])
 
@@ -107,31 +113,42 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-3 sm:px-4 bg-black/50 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
         className="w-full max-w-[520px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-4 h-12 border-b border-zinc-100 dark:border-zinc-800/80">
-          <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+          <Search className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
+            aria-label="Search commands or jump to a view"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value)
               setIndex(0)
             }}
             placeholder="Type a command or jump to a view..."
-            className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none"
+            className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none"
           />
-          <span className="kbd">ESC</span>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close command palette"
+            className="kbd hover:border-zinc-400"
+          >
+            ESC
+          </button>
         </div>
 
-        <div className="max-h-[340px] overflow-y-auto p-1.5">
+        <div role="listbox" aria-label="Available commands" className="max-h-[60vh] sm:max-h-[340px] overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-zinc-500">No matching commands.</div>
+            <div className="py-8 text-center text-xs text-zinc-600 dark:text-zinc-400">No matching commands.</div>
           ) : (
             filtered.map((item, i) => {
               const Icon = item.icon
@@ -139,25 +156,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               return (
                 <button
                   key={item.id}
+                  role="option"
+                  aria-selected={active}
                   onMouseEnter={() => setIndex(i)}
                   onClick={() => {
                     item.run()
                     onClose()
                   }}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
+                  className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
                     active
                       ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-zinc-50'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <Icon className="w-4 h-4 opacity-80" strokeWidth={1.7} />
-                    <span>{item.label}</span>
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <Icon className="w-4 h-4 opacity-80 shrink-0" strokeWidth={1.7} aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
                   </span>
                   {active ? (
-                    <CornerDownLeft className="w-3.5 h-3.5 text-zinc-400" />
+                    <CornerDownLeft className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" aria-hidden="true" />
                   ) : (
-                    <span className="text-[11px] text-zinc-400">{item.group}</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0 ml-2">{item.group}</span>
                   )}
                 </button>
               )

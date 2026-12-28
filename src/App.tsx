@@ -17,6 +17,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  Menu,
   Mic,
   MicOff,
   PenTool,
@@ -197,6 +198,7 @@ export default function App() {
 
   const [activeView, setActiveView] = useState<ViewId>('overview')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [mockReports, setMockReports] = useState<MockExamReport[]>(() => {
     try {
       const raw = localStorage.getItem('pq_mock_reports_v1')
@@ -1514,8 +1516,32 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#fafafa] dark:bg-[#09090b] text-xs text-zinc-500 font-mono">
-        Loading Placement Quest v2…
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Loading Placement Quest"
+        className="min-h-screen bg-[#fafafa] dark:bg-[#09090b] p-4 sm:p-8 flex justify-center"
+      >
+        <div className="w-full max-w-[1060px] space-y-6">
+          <div className="flex items-center justify-between gap-4">
+            <div className="skeleton h-6 w-44" />
+            <div className="skeleton h-7 w-28" />
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-4 space-y-2.5">
+                <div className="skeleton h-3 w-20" />
+                <div className="skeleton h-7 w-16" />
+                <div className="skeleton h-2 w-full" />
+              </div>
+            ))}
+          </div>
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5 space-y-3">
+            <div className="skeleton h-4 w-36" />
+            <div className="skeleton h-24 w-full" />
+          </div>
+          <span className="sr-only">Loading Placement Quest workspace…</span>
+        </div>
       </div>
     )
   }
@@ -1541,12 +1567,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#09090b]">
+    <div className="min-h-screen flex bg-[#fafafa] dark:bg-[#09090b] overflow-x-clip">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-blue-600 focus:text-white focus:text-xs focus:font-medium"
+      >
+        Skip to main content
+      </a>
+
       <Sidebar
         activeView={activeView}
         onSelect={setActiveView}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+        mobileOpen={mobileNavOpen}
+        onCloseMobile={() => setMobileNavOpen(false)}
         isDark={isDark}
         onToggleTheme={toggleTheme}
         onOpenPalette={() => setPaletteOpen(true)}
@@ -1558,67 +1593,91 @@ export default function App() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top bar — Linear/Vercel + all v1 pills */}
-        <header className="sticky top-0 z-20 px-6 py-2.5 border-b border-zinc-200 dark:border-zinc-800/80 bg-[#fafafa]/85 dark:bg-[#09090b]/85 backdrop-blur-md flex items-center justify-between gap-4">
-          <div className="min-w-0 flex items-baseline gap-2">
-            <h1 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              {viewTitles[activeView].title}
-            </h1>
-            <span className="hidden sm:inline text-xs text-zinc-500 truncate">
-              · {viewTitles[activeView].subtitle}
-            </span>
+        {/* Top bar — responsive & overflow-safe from 320px to 1440px */}
+        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-zinc-200 dark:border-zinc-800/80 bg-[#fafafa]/90 dark:bg-[#09090b]/90 backdrop-blur-md flex items-center justify-between gap-2 sm:gap-4">
+          <div className="min-w-0 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
+              className="lg:hidden min-h-[38px] min-w-[38px] rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] inline-flex items-center justify-center text-zinc-700 dark:text-zinc-200 shrink-0"
+            >
+              <Menu className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex items-baseline gap-2">
+              <h1 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 truncate">
+                {viewTitles[activeView].title}
+              </h1>
+              <span className="hidden md:inline text-xs text-zinc-600 dark:text-zinc-400 truncate">
+                · {viewTitles[activeView].subtitle}
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
+              type="button"
               onClick={syncLiveData}
-              className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[11px] font-mono text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1.5"
+              aria-label="Sync live placement data"
+              className="min-h-[36px] lg:min-h-0 h-7 px-2 sm:px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5"
               title="Sync live placement data"
             >
-              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-blue-500' : ''}`} />
-              <span className="hidden lg:inline">{lastSyncedAt}</span>
+              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-blue-500' : ''}`} aria-hidden="true" />
+              <span className="hidden xl:inline">{lastSyncedAt}</span>
             </button>
-            <div className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums">
-              <Calendar className="w-3 h-3 text-zinc-400" />
+            <div
+              className="hidden sm:inline-flex h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 items-center gap-1.5 tabular-nums"
+              title={`${daysLeft} days until target drive`}
+            >
+              <Calendar className="w-3 h-3 text-zinc-500 dark:text-zinc-400" aria-hidden="true" />
               {daysLeft} d left
             </div>
-            <div className="h-7 px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5 tabular-nums">
-              <Flame className="w-3 h-3 text-amber-500" />
-              {ws.streak} d streak
+            <div
+              className="h-7 px-2 sm:px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1 tabular-nums"
+              title={`${ws.streak} day streak`}
+            >
+              <Flame className="w-3 h-3 text-amber-500" aria-hidden="true" />
+              <span>{ws.streak}d</span>
+              <span className="hidden sm:inline">streak</span>
             </div>
             <button
+              type="button"
               onClick={() => updateWs((p) => ({ ...p, sound: !p.sound }))}
+              aria-label={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
               title={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
-              className="h-7 w-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 inline-flex items-center justify-center text-zinc-600 dark:text-zinc-300"
+              className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 h-7 w-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 inline-flex items-center justify-center text-zinc-700 dark:text-zinc-300"
             >
-              {ws.sound ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-400" />}
+              {ws.sound ? <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />}
             </button>
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1060px] mx-auto px-6 py-7 space-y-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 w-full max-w-[1060px] mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-5 sm:space-y-6 focus:outline-none">
           {/* DASHBOARD / OVERVIEW */}
           {activeView === 'overview' && (
             <>
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
                 <div>
-                  <h2 className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+                  <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
                     Placement Prep Workspace
                   </h2>
-                  <p className="text-xs text-zinc-500 mt-1">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1">
                     Daily 3-hour system: Coding (1.5h) · Aptitude (45m) · Core CS (30m) · Verbal (15m).
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
+                    type="button"
                     onClick={() => (ws.missedIds.length > 0 ? startTrack('missed') : notify('No missed questions yet'))}
-                    className="h-8 px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 tabular-nums"
+                    className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-xs font-medium text-zinc-800 dark:text-zinc-200 tabular-nums"
                   >
-                    Retry Missed ( {ws.missedIds.length} )
+                    Retry Missed ({ws.missedIds.length})
                   </button>
                   <button
+                    type="button"
                     onClick={startTimedTest}
-                    className="h-8 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                    className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
                   >
                     Start 15-Q Timed Test
                   </button>
@@ -1626,10 +1685,10 @@ export default function App() {
               </div>
 
               {/* 4 KPI cards matching v1 */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
-                  <div className="text-[11px] font-medium text-zinc-500">Today&apos;s Target</div>
-                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3.5 sm:p-4">
+                  <div className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">Today&apos;s Target</div>
+                  <div className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
                     {todaySolved} / {ws.dailyGoal}
                   </div>
                   <div className="h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 mt-2.5 overflow-hidden">
@@ -1639,26 +1698,74 @@ export default function App() {
                     />
                   </div>
                 </div>
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
-                  <div className="text-[11px] font-medium text-zinc-500">Aptitude Accuracy</div>
-                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3.5 sm:p-4">
+                  <div className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">Aptitude Accuracy</div>
+                  <div className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
                     {accuracy}%
                   </div>
-                  <div className="text-[11px] text-zinc-400 mt-1.5 font-mono">W1: 45% · W4 target: 70%</div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5 font-mono">W1: 45% · W4: 70%</div>
                 </div>
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
-                  <div className="text-[11px] font-medium text-zinc-500">Best Combo</div>
-                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3.5 sm:p-4">
+                  <div className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">Best Combo</div>
+                  <div className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
                     {ws.bestCombo}x
                   </div>
-                  <div className="text-[11px] text-zinc-400 mt-1.5">Consecutive correct answers</div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5">Consecutive correct</div>
                 </div>
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4">
-                  <div className="text-[11px] font-medium text-zinc-500">Math Sprint Record</div>
-                  <div className="text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-3.5 sm:p-4">
+                  <div className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">Math Sprint Record</div>
+                  <div className="text-xl sm:text-2xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 mt-1 tabular-nums">
                     {ws.sprintBest}
                   </div>
-                  <div className="text-[11px] text-zinc-400 mt-1.5">Solved in 60 seconds</div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1.5">Solved in 60 seconds</div>
+                </div>
+              </div>
+
+              {/* Immediately Visible Recommended Actions / Empty-State Onboarding */}
+              <div className="rounded-xl border border-blue-500/25 bg-blue-50/40 dark:bg-blue-950/20 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="text-xs font-semibold text-zinc-950 dark:text-zinc-50">
+                    {ws.totalAns === 0
+                      ? 'Welcome! Start with a quick baseline to personalize your plan'
+                      : `Recommended Next Step · P${adaptiveSummary.recommendation.recommended}`}
+                  </div>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                    {ws.totalAns === 0
+                      ? 'No practice history yet. Answer 5–10 questions to unlock Error Track Analysis, mastery scores, and spaced repetition.'
+                      : adaptiveSummary.recommendation.reason}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {adaptiveSummary.dueReviewCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => startTrack('missed')}
+                      className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/30 bg-white dark:bg-zinc-950 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+                    >
+                      Review {adaptiveSummary.dueReviewCount} Due
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('mock_exam')}
+                    className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-blue-500/40 transition"
+                  >
+                    Company Mocks
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('coding')}
+                    className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-blue-500/40 transition"
+                  >
+                    Coding Arena
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView('planner')}
+                    className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition"
+                  >
+                    Study Planner
+                  </button>
                 </div>
               </div>
 
