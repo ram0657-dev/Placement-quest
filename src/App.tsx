@@ -69,9 +69,12 @@ import {
   saveActiveSession,
 } from './lib/syncQueue'
 import {
+  daysUntilDateIST,
+  formatDriveMonthYear,
   formatUnlockTime,
   getISTCalendarKey as todayKey,
   getISTDayKey,
+  getISTOffsetCalendarKey,
   getLast5AMIST as getLast5AM,
   msUntilNext5AMIST as msUntilNext5AM,
 } from './lib/timeUtils'
@@ -189,12 +192,15 @@ export default function App() {
   )
   const [authReady, setAuthReady] = useState(false)
   const [profile, setProfile] = useState<UserProfile | null>(null)
+  const [pendingProfile, setPendingProfile] = useState<UserProfile | null>(null)
   const [ws, setWs] = useState<LocalWorkspaceState>(() => loadWorkspace())
   const [recoveryOpen, setRecoveryOpen] = useState(false)
   const [newPassword, setNewPassword] = useState('')
   const [recoveryLoading, setRecoveryLoading] = useState(false)
   const [recoveryMsg, setRecoveryMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
   const sessionRestoredRef = useRef(false)
+  const sessionConfirmedRef = useRef(false)
+  const lastSyncEpochRef = useRef(0)
 
   const [activeView, setActiveView] = useState<ViewId>('overview')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -234,7 +240,12 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [syncing, setSyncing] = useState(false)
-  const [lastSyncedAt, setLastSyncedAt] = useState('Dec 25, 2026')
+  const [lastSyncedAt, setLastSyncedAt] = useState('Not synced yet')
+  const [trendsMeta, setTrendsMeta] = useState<{
+    source: 'live-db' | 'live-api' | 'cached'
+    updatedAt: string | null
+    error: string | null
+  }>({ source: 'cached', updatedAt: null, error: null })
 
   const notify = useCallback((msg: string) => {
     setToast(msg)
@@ -641,17 +652,46 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [toggleTheme])
 
-  // Sync live data from Supabase
-  const syncLiveData = useCallback(async () => {
+  // Sync live data from Supabase (with /api/trends live fallback and explicit error handling)
+  const syncLiveData = useCallback(async (opts?: { silent?: boolean }) => {
+    const fetchLiveTrendsFallback = async (): Promise<{ items: PlacementTrend[]; updatedAt: string } | null> => {
+      try {
+        const res = await fetch('/api/trends', { cache: 'no-store' })
+        if (!res.ok) return null
+        const data = await res.json()
+        if (Array.isArray(data?.items) && data.items.length > 0) {
+          return { items: data.items, updatedAt: data.fetchedAt || new Date().toISOString() }
+        }
+      } catch {
+        // ignore network/offline fallback errors
+      }
+      return null
+    }
+
+    const fmtTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
     if (!isSupabaseConfigured || !supabase) {
       setSyncing(true)
-      setTimeout(() => {
-        setSyncing(false)
-        setLastSyncedAt(`Local · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
-        notify('Synced locally (connect Supabase in .env for live cloud)')
-      }, 350)
+      const fallback = await fetchLiveTrendsFallback()
+      if (fallback) {
+        setTrends(fallback.items)
+        setTrendsMeta({ source: 'live-api', updatedAt: fallback.updatedAt, error: null })
+        setLastSyncedAt(`Live Feed · ${fmtTime()}`)
+        lastSyncEpochRef.current = Date.now()
+        if (!opts?.silent) notify('AI & hiring news synced from live feed')
+      } else {
+        setTrendsMeta((prev) => ({
+          source: prev.source === 'live-api' ? 'live-api' : 'cached',
+          updatedAt: prev.updatedAt,
+          error: 'Supabase not connected — showing baseline reports',
+        }))
+        setLastSyncedAt(`Local · ${fmtTime()}`)
+        if (!opts?.silent) notify('Synced locally (connect Supabase for live cloud)')
+      }
+      setSyncing(false)
       return
     }
+
     setSyncing(true)
     try {
       const [cRes, tRes, qRes] = await Promise.all([
@@ -659,33 +699,114 @@ export default function App() {
         supabase.from('placement_trends').select('*').order('updated_at', { ascending: false }),
         supabase.from('questions').select('*'),
       ])
-      if (cRes.data?.length) setCompanies(cRes.data)
-      if (tRes.data?.length) setTrends(tRes.data)
-      if (qRes.data?.length) {
+
+      const errors: string[] = []
+      if (cRes.error) errors.push(`patterns: ${cRes.error.message}`)
+      if (tRes.error) errors.push(`trends: ${tRes.error.message}`)
+      if (qRes.error) errors.push(`questions: ${qRes.error.message}`)
+
+      if (!cRes.error && cRes.data?.length) setCompanies(cRes.data)
+      if (!qRes.error && qRes.data?.length) {
         setQuestions(qRes.data.map((q: any) => ({ ...q, options: Array.isArray(q.options) ? q.options : [] })))
       }
-      setLastSyncedAt(`Live · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`)
-      notify('Live placement data synced')
-    } catch {
-      notify('Sync failed — keeping cached data')
+
+      if (!tRes.error && tRes.data?.length) {
+        setTrends(tRes.data)
+        const newest = tRes.data[0]?.updated_at || tRes.data[0]?.published_at || new Date().toISOString()
+        setTrendsMeta({ source: 'live-db', updatedAt: newest, error: null })
+      } else {
+        const fallback = await fetchLiveTrendsFallback()
+        if (fallback) {
+          setTrends(fallback.items)
+          setTrendsMeta({
+            source: 'live-api',
+            updatedAt: fallback.updatedAt,
+            error: tRes.error ? `DB trends unavailable (${tRes.error.message})` : null,
+          })
+        } else {
+          setTrendsMeta({
+            source: 'cached',
+            updatedAt: null,
+            error: tRes.error ? tRes.error.message : 'No live trends rows found in Supabase yet',
+          })
+        }
+      }
+
+      lastSyncEpochRef.current = Date.now()
+      if (errors.length === 0) {
+        setLastSyncedAt(`Live · ${fmtTime()}`)
+        if (!opts?.silent) notify('Live placement data synced')
+      } else if (errors.length < 3) {
+        setLastSyncedAt(`Partial · ${fmtTime()}`)
+        if (!opts?.silent) notify(`Partial sync (${errors[0]})`)
+      } else {
+        setLastSyncedAt(`Cached · ${fmtTime()}`)
+        if (!opts?.silent) notify(`Sync error: ${errors[0]}`)
+      }
+    } catch (err: any) {
+      setTrendsMeta((prev) => ({
+        ...prev,
+        error: err?.message || 'Network error during sync',
+      }))
+      setLastSyncedAt(`Offline · ${fmtTime()}`)
+      if (!opts?.silent) notify('Sync failed — keeping cached data')
     } finally {
       setSyncing(false)
     }
   }, [notify])
 
-  // Auth & Realtime init
+  // Keep daysLeft, IST streak key, and live news fresh when tab stays open or regains focus
+  useEffect(() => {
+    const tick = () => setNowTick(Date.now())
+    const id = window.setInterval(tick, 60_000)
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        setNowTick(Date.now())
+        if (Date.now() - lastSyncEpochRef.current > 5 * 60_000) {
+          syncLiveData({ silent: true })
+        }
+      }
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', onVis)
+    }
+  }, [syncLiveData])
+
+  // Auth & Realtime init — never auto-enter dashboard without user permission on a fresh load
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
       try {
         const saved = localStorage.getItem('pq_v2_demo_profile')
-        if (saved) setProfile(JSON.parse(saved))
+        if (saved) setPendingProfile(JSON.parse(saved))
       } catch {}
+      syncLiveData({ silent: true })
       setAuthReady(true)
       return
     }
 
-    const loadProfile = async (userId: string, email: string) => {
+    const loadProfile = async (userId: string, email: string, requireConfirm: boolean) => {
       const { data } = await supabase!.from('profiles').select('*').eq('id', userId).single()
+      const hydratedProfile: UserProfile = data || {
+        id: userId,
+        email,
+        display_name: email.split('@')[0],
+        college: 'SNIST, Hyderabad',
+        target_drive_date: '2027-02-01',
+        xp: 0,
+        credits: 50,
+        level: 1,
+        streak: 0,
+        last_active_date: null,
+      }
+
+      if (requireConfirm && !sessionConfirmedRef.current) {
+        setPendingProfile(hydratedProfile)
+        setProfile(null)
+        return
+      }
+
       if (data?.workspace_state && Object.keys(data.workspace_state).length > 0) {
         const remote = data.workspace_state as Partial<LocalWorkspaceState>
         const base = defaultWorkspace()
@@ -697,47 +818,44 @@ export default function App() {
         })
       }
       cloudHydratedRef.current = true
-      setProfile(
-        data || {
-          id: userId,
-          email,
-          display_name: email.split('@')[0],
-          college: 'SNIST, Hyderabad',
-          target_drive_date: '2027-02-01',
-          xp: 0,
-          credits: 50,
-          level: 1,
-          streak: 0,
-          last_active_date: null,
-        }
-      )
+      setPendingProfile(null)
+      setProfile(hydratedProfile)
     }
 
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) loadProfile(session.user.id, session.user.email || '')
+      if (session?.user) loadProfile(session.user.id, session.user.email || '', true)
       setAuthReady(true)
     })
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY') {
+        sessionConfirmedRef.current = true
         setRecoveryMsg(null)
         setNewPassword('')
         setRecoveryOpen(true)
       }
-      if (session?.user) loadProfile(session.user.id, session.user.email || '')
-      else {
+      if (event === 'SIGNED_IN') {
+        sessionConfirmedRef.current = true
+      }
+      if (session?.user) {
+        // Only auto-open on an explicit sign-in event; INITIAL_SESSION asks permission first.
+        const requireConfirm = event === 'INITIAL_SESSION' && !sessionConfirmedRef.current
+        loadProfile(session.user.id, session.user.email || '', requireConfirm)
+      } else {
+        sessionConfirmedRef.current = false
         cloudHydratedRef.current = false
+        setPendingProfile(null)
         setProfile(null)
       }
     })
 
-    syncLiveData()
+    syncLiveData({ silent: true })
 
     const channel = supabase
       .channel('live-placement-updates')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'placement_trends' }, () => syncLiveData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_patterns' }, () => syncLiveData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => syncLiveData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'placement_trends' }, () => syncLiveData({ silent: true }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'company_patterns' }, () => syncLiveData({ silent: true }))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => syncLiveData({ silent: true }))
       .subscribe()
 
     return () => {
@@ -746,7 +864,33 @@ export default function App() {
     }
   }, [syncLiveData])
 
+  const handleContinuePending = async () => {
+    if (!pendingProfile) return
+    sessionConfirmedRef.current = true
+    if (pendingProfile.isDemo || !isSupabaseConfigured || !supabase) {
+      setProfile(pendingProfile)
+      setPendingProfile(null)
+      notify(`Welcome back, ${pendingProfile.display_name}`)
+      return
+    }
+    if (pendingProfile && (pendingProfile as any).workspace_state && Object.keys((pendingProfile as any).workspace_state).length > 0) {
+      const remote = (pendingProfile as any).workspace_state as Partial<LocalWorkspaceState>
+      const base = defaultWorkspace()
+      setWs({
+        ...base,
+        ...remote,
+        catStats: { ...base.catStats, ...(remote.catStats || {}) },
+        daily: remote.daily && remote.daily.date === todayKey() ? remote.daily : base.daily,
+      })
+    }
+    cloudHydratedRef.current = true
+    setProfile(pendingProfile)
+    setPendingProfile(null)
+    notify(`Welcome back, ${pendingProfile.display_name}`)
+  }
+
   const handleDemoLogin = (name: string) => {
+    sessionConfirmedRef.current = true
     const demo: UserProfile = {
       id: 'local-preview',
       email: 'student@example.com',
@@ -760,16 +904,20 @@ export default function App() {
       last_active_date: todayKey(),
       isDemo: true,
     }
+    setPendingProfile(null)
     setProfile(demo)
     localStorage.setItem('pq_v2_demo_profile', JSON.stringify(demo))
     notify('Signed in to Local Preview Mode')
   }
 
   const handleSignOut = async () => {
-    if (isSupabaseConfigured && supabase && !profile?.isDemo) {
+    sessionConfirmedRef.current = false
+    if (isSupabaseConfigured && supabase && !(profile?.isDemo || pendingProfile?.isDemo)) {
       await supabase.auth.signOut()
     }
     localStorage.removeItem('pq_v2_demo_profile')
+    cloudHydratedRef.current = false
+    setPendingProfile(null)
     setProfile(null)
   }
 
@@ -817,10 +965,13 @@ export default function App() {
 
   const markActivity = (prev: LocalWorkspaceState, units = 1): LocalWorkspaceState => {
     const tk = todayKey()
-    const y = new Date()
-    y.setDate(y.getDate() - 1)
-    const yk = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
-    const streak = prev.lastActiveDay === tk ? prev.streak : prev.lastActiveDay === yk ? prev.streak + 1 : 1
+    const yk = getISTOffsetCalendarKey(-1)
+    const streak =
+      prev.lastActiveDay === tk
+        ? Math.max(1, prev.streak || 0)
+        : prev.lastActiveDay === yk
+        ? Math.max(1, (prev.streak || 0) + 1)
+        : 1
     return {
       ...prev,
       streak,
@@ -1467,10 +1618,10 @@ export default function App() {
     reader.readAsText(file)
   }
 
-  // Computed metrics
+  // Computed metrics (anchored to IST so countdown and streak heatmap never drift)
   const targetDriveDate = profile?.target_drive_date || '2027-02-01'
-  const daysLeft = Math.max(0, Math.ceil((new Date(targetDriveDate).getTime() - Date.now()) / 86400000))
-  const todaySolved = ws.activity[todayKey()] || 0
+  const daysLeft = daysUntilDateIST(targetDriveDate, nowTick)
+  const todaySolved = ws.activity[todayKey(nowTick)] || 0
   const accuracy = ws.totalAns > 0 ? Math.round((ws.totalCorrect / ws.totalAns) * 100) : 0
   const trackCounts = useMemo(() => {
     const counts: Record<string, number> = {}
@@ -1488,13 +1639,11 @@ export default function App() {
   const heatmapDays = useMemo(() => {
     const arr: { key: string; val: number }[] = []
     for (let i = 27; i >= 0; i--) {
-      const d = new Date()
-      d.setDate(d.getDate() - i)
-      const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      const k = getISTOffsetCalendarKey(-i, nowTick)
       arr.push({ key: k, val: ws.activity[k] || 0 })
     }
     return arr
-  }, [ws.activity])
+  }, [ws.activity, nowTick])
 
   const adaptiveSummary = useMemo(
     () =>
@@ -1546,10 +1695,27 @@ export default function App() {
     )
   }
 
-  if (!profile) return <AuthScreen onDemoLogin={handleDemoLogin} />
+  if (!profile) {
+    return (
+      <AuthScreen
+        onDemoLogin={handleDemoLogin}
+        pendingAccount={
+          pendingProfile
+            ? {
+                name: pendingProfile.display_name,
+                email: pendingProfile.email,
+                isDemo: pendingProfile.isDemo,
+              }
+            : null
+        }
+        onContinuePending={handleContinuePending}
+        onDismissPending={handleSignOut}
+      />
+    )
+  }
 
   const viewTitles: Record<ViewId, { title: string; subtitle: string }> = {
-    overview: { title: 'Dashboard', subtitle: 'Feb 2027 Drive' },
+    overview: { title: 'Dashboard', subtitle: `${formatDriveMonthYear(targetDriveDate)} Drive` },
     analytics: { title: 'Analytics & Badges', subtitle: 'Mastery & milestones' },
     practice: activeCompanyDrill
       ? { title: `${activeCompanyDrill.name} Drill`, subtitle: `${activeCompanyDrill.tier} · Company-Specific Drill` }
@@ -1618,7 +1784,7 @@ export default function App() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={syncLiveData}
+              onClick={() => syncLiveData()}
               aria-label="Sync live placement data"
               className="min-h-[36px] lg:min-h-0 h-7 px-2 sm:px-2.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] hover:bg-zinc-50 dark:hover:bg-zinc-900 text-[11px] font-mono text-zinc-700 dark:text-zinc-300 inline-flex items-center gap-1.5"
               title="Sync live placement data"
@@ -1997,7 +2163,8 @@ export default function App() {
                   }
                   return next
                 })
-                notify('All test cases passed! Problem marked solved.')
+                updateWs((prev) => markActivity(prev, 2))
+                notify('All test cases passed! Problem marked solved & streak updated.')
               }}
             />
           )}
@@ -2007,9 +2174,22 @@ export default function App() {
             <StudyPlanner
               targetDriveDate={profile.target_drive_date}
               onChangeDriveDate={(date) => {
-                setProfile((p) => (p ? { ...p, target_drive_date: date } : p))
-                if (isSupabaseConfigured && supabase && profile && !profile.isDemo) {
-                  supabase.from('profiles').update({ target_drive_date: date }).eq('id', profile.id).then(() => {})
+                const updated: UserProfile = { ...profile, target_drive_date: date }
+                setProfile(updated)
+                if (profile.isDemo) {
+                  try {
+                    localStorage.setItem('pq_v2_demo_profile', JSON.stringify(updated))
+                  } catch {
+                    // ignore storage quota errors
+                  }
+                } else if (isSupabaseConfigured && supabase) {
+                  supabase
+                    .from('profiles')
+                    .update({ target_drive_date: date, updated_at: new Date().toISOString() })
+                    .eq('id', profile.id)
+                    .then(({ error }) => {
+                      if (error) notify(`Could not save drive date: ${error.message}`)
+                    })
                 }
               }}
               hoursPerDay={studyHoursPerDay}
@@ -2828,6 +3008,45 @@ export default function App() {
           {/* TECH REPORTS & AI */}
           {activeView === 'trends' && (
             <div className="space-y-4">
+              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
+                      trendsMeta.source === 'live-db'
+                        ? 'bg-emerald-500'
+                        : trendsMeta.source === 'live-api'
+                        ? 'bg-cyan-400'
+                        : 'bg-amber-400'
+                    }`}
+                  />
+                  <div className="min-w-0 text-xs">
+                    <p className="font-medium text-zinc-900 dark:text-zinc-100">
+                      {trendsMeta.source === 'live-db'
+                        ? 'Live Sync · Supabase DB'
+                        : trendsMeta.source === 'live-api'
+                        ? 'Live Sync · Public Tech & Hiring Feed'
+                        : 'Cached Baseline Reports'}
+                      {trendsMeta.updatedAt && (
+                        <span className="ml-2 font-mono text-[11px] text-zinc-500">
+                          Updated {new Date(trendsMeta.updatedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
+                    </p>
+                    {trendsMeta.error && (
+                      <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 truncate">{trendsMeta.error}</p>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => syncLiveData()}
+                  disabled={syncing}
+                  className="min-h-[36px] px-3 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+                  {syncing ? 'Syncing…' : 'Refresh Live'}
+                </button>
+              </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-5 space-y-3">
                   <div>

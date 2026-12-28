@@ -26,8 +26,17 @@ import { isSupabaseConfigured, supabase } from '../lib/supabase'
 // Lazy-load the Three.js 3D Intelligence Core so core landing UI paints instantaneously
 const IntelligenceCore3D = React.lazy(() => import('./IntelligenceCore3D'))
 
+export interface PendingAccount {
+  name: string
+  email: string
+  isDemo?: boolean
+}
+
 interface AuthScreenProps {
   onDemoLogin: (name: string) => void
+  pendingAccount?: PendingAccount | null
+  onContinuePending?: () => void
+  onDismissPending?: () => void
 }
 
 const DEMO_Q = {
@@ -50,7 +59,12 @@ const PHASES = [
 
 const COMPANIES = ['TCS NQT', 'Infosys DSE / SP', 'Deloitte NLA', 'Wipro Elite NTH', 'HCLTech GET', 'GCC & AI Roles']
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
+export const AuthScreen: React.FC<AuthScreenProps> = ({
+  onDemoLogin,
+  pendingAccount,
+  onContinuePending,
+  onDismissPending,
+}) => {
   const [authOpen, setAuthOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signup')
@@ -263,6 +277,42 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onDemoLogin }) => {
       </header>
 
       <main className="relative z-10">
+        {pendingAccount && onContinuePending && onDismissPending && (
+          <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6" aria-label="Saved session confirmation">
+            <div className="rounded-2xl border border-[#6366F1]/40 bg-[#101827]/90 backdrop-blur-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-indigo-950/40">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#6366F1]/20 border border-[#6366F1]/30 flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-5 h-5 text-[#22D3EE]" aria-hidden="true" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#F1F5F9] truncate">
+                    Saved session found: {pendingAccount.name}
+                  </p>
+                  <p className="text-xs text-[#94A3B8] truncate">
+                    {pendingAccount.email} · {pendingAccount.isDemo ? 'Local preview' : 'Supabase cloud'} — confirm before opening your workspace.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={onDismissPending}
+                  className="min-h-[40px] px-3.5 rounded-lg border border-slate-700 hover:bg-slate-800 text-xs font-medium text-[#94A3B8] hover:text-[#F1F5F9] transition"
+                >
+                  Sign out / Switch
+                </button>
+                <button
+                  type="button"
+                  onClick={onContinuePending}
+                  className="min-h-[40px] px-4 rounded-lg bg-[#6366F1] hover:bg-[#5558E6] text-xs font-medium text-white shadow-lg shadow-indigo-500/25 transition inline-flex items-center gap-1.5"
+                >
+                  Continue <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Asymmetric 2-Column 3D Hero */}
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-16 lg:pb-24">
           <div className="grid lg:grid-cols-[1.08fr_0.92fr] gap-10 lg:gap-6 items-center">
