@@ -10,27 +10,41 @@ export default {
         mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
-        accent: {
-          DEFAULT: '#6366F1',
-          hover: '#4F46E5',
-          cyan: '#22D3EE',
-          violet: '#8B5CF6',
+        surface: {
+          bg: 'var(--bg-main)',
+          secondary: 'var(--bg-secondary)',
+          elevated: 'var(--bg-elevated)',
         },
-        obsidian: {
-          bg: '#080C14',
-          surface: '#101827',
-          elevated: '#172337',
-          text: '#F1F5F9',
-          muted: '#94A3B8',
-          success: '#34D399',
-          error: '#FB7185',
-          warning: '#FBBF24',
+        brand: {
+          DEFAULT: 'var(--accent-primary)',
+          contrast: 'var(--accent-contrast)',
+          muted: 'var(--accent-muted)',
+        },
+        ink: {
+          primary: 'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+        },
+        line: {
+          DEFAULT: 'var(--border-color)',
+        },
+        status: {
+          success: 'var(--color-success)',
+          error: 'var(--color-error)',
+          warning: 'var(--color-warning)',
         },
       },
       borderRadius: {
-        lg: '10px',
-        xl: '14px',
-        '2xl': '18px',
+        lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
+        '2xl': 'var(--radius-2xl)',
+      },
+      boxShadow: {
+        surface: 'var(--shadow-surface)',
+        elevated: 'var(--shadow-elevated)',
+      },
+      transitionDuration: {
+        fast: 'var(--duration-fast)',
+        base: 'var(--duration-base)',
       },
     },
   },

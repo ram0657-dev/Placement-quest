@@ -1,51 +1,51 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Search,
-  LayoutDashboard,
-  BarChart3,
-  Target,
-  Timer,
-  Mic,
-  Building2,
-  TrendingUp,
-  CheckSquare,
-  User,
-  Settings,
-  Moon,
-  Sun,
-  RefreshCw,
-  LogOut,
-  CornerDownLeft,
-  FileCheck2,
-  Code2,
-  CalendarDays,
+ Search,
+ LayoutDashboard,
+ BarChart3,
+ Target,
+ Timer,
+ Mic,
+ Building2,
+ TrendingUp,
+ CheckSquare,
+ User,
+ Settings,
+ Moon,
+ Sun,
+ RefreshCw,
+ LogOut,
+ CornerDownLeft,
+ FileCheck2,
+ Code2,
+ CalendarDays,
 } from 'lucide-react'
 import type { ViewId } from '../types'
 
 interface CommandPaletteProps {
-  open: boolean
-  onClose: () => void
-  onNavigate: (view: ViewId) => void
-  onToggleTheme: () => void
-  onSync: () => void
-  onSignOut: () => void
-  isDark: boolean
+ open: boolean
+ onClose: () => void
+ onNavigate: (view: ViewId) => void
+ onToggleTheme: () => void
+ onSync: () => void
+ onSignOut: () => void
+ isDark: boolean
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
-  open,
-  onClose,
-  onNavigate,
-  onToggleTheme,
-  onSync,
-  onSignOut,
-  isDark,
+ open,
+ onClose,
+ onNavigate,
+ onToggleTheme,
+ onSync,
+ onSignOut,
+ isDark,
 }) => {
-  const [query, setQuery] = useState('')
-  const [index, setIndex] = useState(0)
-  const inputRef = useRef<HTMLInputElement>(null)
+ const [query, setQuery] = useState('')
+ const [index, setIndex] = useState(0)
+ const inputRef = useRef<HTMLInputElement>(null)
 
-  const commands = useMemo(
+ const commands = useMemo(
     () => [
       { id: 'overview', group: 'Navigate', label: 'Go to Dashboard', icon: LayoutDashboard, run: () => onNavigate('overview') },
       { id: 'analytics', group: 'Navigate', label: 'Open Analytics, Heatmap & Badges', icon: BarChart3, run: () => onNavigate('analytics') },
@@ -64,109 +64,109 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       { id: 'sync', group: 'Actions', label: 'Sync Live Placement Data Now', icon: RefreshCw, run: onSync },
       { id: 'logout', group: 'Account', label: 'Sign Out', icon: LogOut, run: onSignOut },
     ],
-    [isDark, onNavigate, onSignOut, onSync, onToggleTheme]
+ [isDark, onNavigate, onSignOut, onSync, onToggleTheme]
   )
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return commands
-    return commands.filter(
+ const filtered = useMemo(() => {
+ const q = query.trim().toLowerCase()
+ if (!q) return commands
+ return commands.filter(
       (c) => c.label.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)
     )
   }, [commands, query])
 
-  const previousFocusRef = useRef<HTMLElement | null>(null)
+ const previousFocusRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    if (open) {
-      previousFocusRef.current = document.activeElement as HTMLElement | null
-      setQuery('')
-      setIndex(0)
-      setTimeout(() => inputRef.current?.focus(), 10)
+ useEffect(() => {
+ if (open) {
+ previousFocusRef.current = document.activeElement as HTMLElement | null
+ setQuery('')
+ setIndex(0)
+ setTimeout(() => inputRef.current?.focus(), 10)
     } else if (previousFocusRef.current) {
-      previousFocusRef.current.focus()
-      previousFocusRef.current = null
+ previousFocusRef.current.focus()
+ previousFocusRef.current = null
     }
   }, [open])
 
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      else if (e.key === 'ArrowDown') {
-        e.preventDefault()
-        setIndex((prev) => (prev + 1) % Math.max(1, filtered.length))
+ useEffect(() => {
+ if (!open) return
+ const onKey = (e: KeyboardEvent) => {
+ if (e.key === 'Escape') onClose()
+ else if (e.key === 'ArrowDown') {
+ e.preventDefault()
+ setIndex((prev) => (prev + 1) % Math.max(1, filtered.length))
       } else if (e.key === 'ArrowUp') {
-        e.preventDefault()
-        setIndex((prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length))
+ e.preventDefault()
+ setIndex((prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length))
       } else if (e.key === 'Enter' && filtered[index]) {
-        e.preventDefault()
-        filtered[index].run()
-        onClose()
+ e.preventDefault()
+ filtered[index].run()
+ onClose()
       }
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+ window.addEventListener('keydown', onKey)
+ return () => window.removeEventListener('keydown', onKey)
   }, [filtered, index, onClose, open])
 
-  if (!open) return null
+ if (!open) return null
 
-  return (
+ return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-3 sm:px-4 bg-black/50 backdrop-blur-[2px]"
-      onClick={onClose}
+ className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-3 sm:px-4 bg-black/50 backdrop-blur-[2px]"
+ onClick={onClose}
     >
       <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
-        className="w-full max-w-[520px] rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
+ role="dialog"
+ aria-modal="true"
+ aria-label="Command palette"
+ className="w-full max-w-[520px] rounded-xl border border-line bg-surface-secondary shadow-2xl overflow-hidden"
+ onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-2.5 px-4 h-12 border-b border-zinc-100 dark:border-zinc-800/80">
-          <Search className="w-4 h-4 text-zinc-500 dark:text-zinc-400 shrink-0" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 px-4 h-12 border-b border-line">
+          <Search className="w-4 h-4 text-ink-secondary shrink-0" aria-hidden="true" />
           <input
-            ref={inputRef}
-            aria-label="Search commands or jump to a view"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-              setIndex(0)
+ ref={inputRef}
+ aria-label="Search commands or jump to a view"
+ value={query}
+ onChange={(e) => {
+ setQuery(e.target.value)
+ setIndex(0)
             }}
-            placeholder="Type a command or jump to a view..."
-            className="w-full bg-transparent text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none"
+ placeholder="Type a command or jump to a view..."
+ className="w-full bg-transparent text-sm text-ink-primary placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none"
           />
           <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close command palette"
-            className="kbd hover:border-zinc-400"
+ type="button"
+ onClick={onClose}
+ aria-label="Close command palette"
+ className="kbd hover:border-zinc-400"
           >
-            ESC
+ ESC
           </button>
         </div>
 
         <div role="listbox" aria-label="Available commands" className="max-h-[60vh] sm:max-h-[340px] overflow-y-auto p-1.5">
           {filtered.length === 0 ? (
-            <div className="py-8 text-center text-xs text-zinc-600 dark:text-zinc-400">No matching commands.</div>
+            <div className="py-8 text-center text-xs text-ink-secondary">No matching commands.</div>
           ) : (
-            filtered.map((item, i) => {
-              const Icon = item.icon
-              const active = i === index
-              return (
+ filtered.map((item, i) => {
+ const Icon = item.icon
+ const active = i === index
+ return (
                 <button
-                  key={item.id}
-                  role="option"
-                  aria-selected={active}
-                  onMouseEnter={() => setIndex(i)}
-                  onClick={() => {
-                    item.run()
-                    onClose()
+ key={item.id}
+ role="option"
+ aria-selected={active}
+ onMouseEnter={() => setIndex(i)}
+ onClick={() => {
+ item.run()
+ onClose()
                   }}
-                  className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
-                    active
-                      ? 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-950 dark:text-zinc-50'
-                      : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900'
+ className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
+ active
+                      ? 'bg-surface-elevated text-ink-primary'
+                      : 'text-ink-primary hover:bg-zinc-50 dark:hover:bg-surface-elevated'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">
@@ -174,9 +174,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                     <span className="truncate">{item.label}</span>
                   </span>
                   {active ? (
-                    <CornerDownLeft className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" aria-hidden="true" />
+                    <CornerDownLeft className="w-3.5 h-3.5 text-ink-secondary shrink-0" aria-hidden="true" />
                   ) : (
-                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0 ml-2">{item.group}</span>
+                    <span className="text-[11px] text-ink-secondary shrink-0 ml-2">{item.group}</span>
                   )}
                 </button>
               )

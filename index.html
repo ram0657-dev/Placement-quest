@@ -1,26 +1,23 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Placement Quest — Feb 2027 Drive OS</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <title>Placement Quest — Drive OS</title>
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('pq_theme');
-          if (saved === 'light') {
-            document.documentElement.classList.remove('dark');
-          } else {
-            document.documentElement.classList.add('dark');
-          }
+          var theme = saved === 'light' ? 'light' : 'dark';
+          var root = document.documentElement;
+          root.classList.toggle('dark', theme === 'dark');
+          root.setAttribute('data-theme', theme);
+          root.style.colorScheme = theme;
         } catch (e) {}
       })();
     </script>
   </head>
-  <body class="bg-[#f8fafc] text-slate-900 dark:bg-[#080C14] dark:text-[#F1F5F9] antialiased selection:bg-[#6366F1]/30 selection:text-[#F1F5F9]">
+  <body class="bg-surface-bg text-ink-primary antialiased selection:bg-brand/25 selection:text-ink-primary">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
