@@ -25,10 +25,46 @@ function tokenSet(input: string): Set<string> {
   return new Set(tokens)
 }
 
+/**
+ * Creates a structural template fingerprint by replacing numeric values,
+ * currencies, percentages, and units so questions differing only in numbers
+ * are caught as duplicates.
+ */
+export function normalizeTemplate(input: string): string {
+  return String(input || '')
+    .toLowerCase()
+    .replace(/₹|\$|€|£/g, ' ')
+    .replace(/\b\d+(\.\d+)?\s*(%|km\/h|m\/s|hrs?|hours?|mins?|minutes?|secs?|seconds?|days?|years?|months?|cm|m|kg|g|l|ml|w|words?)?\b/g, ' NUM ')
+    .replace(/[`'"“”‘’]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function templateTokenSet(input: string): Set<string> {
+  return new Set(
+    normalizeTemplate(input)
+      .split(' ')
+      .filter((w) => w.length > 2 && w !== 'num')
+  )
+}
+
 export function jaccardSimilarity(a: string, b: string): number {
   const setA = tokenSet(a)
   const setB = tokenSet(b)
   if (setA.size === 0 || setB.size === 0) return 0
+  let intersection = 0
+  for (const w of setA) {
+    if (setB.has(w)) intersection++
+  }
+  const union = setA.size + setB.size - intersection
+  return union === 0 ? 0 : intersection / union
+}
+
+export function templateSimilarity(a: string, b: string): number {
+  const setA = templateTokenSet(a)
+  const setB = templateTokenSet(b)
+  if (setA.size < 4 || setB.size < 4) return 0
   let intersection = 0
   for (const w of setA) {
     if (setB.has(w)) intersection++
@@ -129,7 +165,8 @@ export interface DedupeStats {
 
 /**
  * Validates and deduplicates incoming questions against existing IDs,
- * exact normalized prompts, and near-duplicate prompts (Jaccard >= 0.85).
+ * exact normalized prompts, near-duplicate prompts (Jaccard >= 0.85),
+ * and numeric-template duplicates differing only in numbers/units.
  */
 export function filterValidUniqueQuestions(
   incoming: any[],
@@ -168,10 +205,16 @@ export function filterValidUniqueQuestions(
     const isExactDup = seenIds.has(q.id) || seenPrompts.has(normPrompt)
     const isNearDup =
       !isExactDup && priorPromptTexts.some((prev) => jaccardSimilarity(prev, q.prompt) >= 0.85)
+    const isTemplateDup =
+      !isExactDup &&
+      !isNearDup &&
+      priorPromptTexts.some((prev) => templateSimilarity(prev, q.prompt) >= 0.85)
 
-    if (isExactDup || isNearDup) {
+    if (isExactDup || isNearDup || isTemplateDup) {
       rejectedDuplicate++
-      reasons.push(isExactDup ? 'duplicate_exact' : 'duplicate_similar')
+      reasons.push(
+        isExactDup ? 'duplicate_exact' : isNearDup ? 'duplicate_similar' : 'duplicate_template'
+      )
       continue
     }
 

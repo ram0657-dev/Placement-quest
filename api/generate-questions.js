@@ -56,10 +56,41 @@ function tokenSet(input) {
   )
 }
 
+function normalizeTemplate(input) {
+  return String(input || '')
+    .toLowerCase()
+    .replace(/₹|\$|€|£/g, ' ')
+    .replace(/\b\d+(\.\d+)?\s*(%|km\/h|m\/s|hrs?|hours?|mins?|minutes?|secs?|seconds?|days?|years?|months?|cm|m|kg|g|l|ml|w|words?)?\b/g, ' NUM ')
+    .replace(/[`'"“”‘’]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function templateTokenSet(input) {
+  return new Set(
+    normalizeTemplate(input)
+      .split(' ')
+      .filter((w) => w.length > 2 && w !== 'num')
+  )
+}
+
 function jaccardSimilarity(a, b) {
   const setA = tokenSet(a)
   const setB = tokenSet(b)
   if (setA.size === 0 || setB.size === 0) return 0
+  let intersection = 0
+  for (const w of setA) {
+    if (setB.has(w)) intersection++
+  }
+  const union = setA.size + setB.size - intersection
+  return union === 0 ? 0 : intersection / union
+}
+
+function templateSimilarity(a, b) {
+  const setA = templateTokenSet(a)
+  const setB = templateTokenSet(b)
+  if (setA.size < 4 || setB.size < 4) return 0
   let intersection = 0
   for (const w of setA) {
     if (setB.has(w)) intersection++
@@ -153,10 +184,13 @@ function validateAndDedupeQuestions(parsed, existingPrompts, fallbackCategory, d
     const normPrompt = normalizeText(prompt)
     const isExactDup = seenIds.has(id) || seenPrompts.has(normPrompt)
     const isNearDup = !isExactDup && priorTexts.some((prev) => jaccardSimilarity(prev, prompt) >= 0.85)
+    const isTemplateDup = !isExactDup && !isNearDup && priorTexts.some((prev) => templateSimilarity(prev, prompt) >= 0.85)
 
-    if (isExactDup || isNearDup) {
+    if (isExactDup || isNearDup || isTemplateDup) {
       rejectedDuplicate++
-      rejectionReasons.push(isExactDup ? 'duplicate_exact' : 'duplicate_similar')
+      rejectionReasons.push(
+        isExactDup ? 'duplicate_exact' : isNearDup ? 'duplicate_similar' : 'duplicate_template'
+      )
       continue
     }
 
@@ -245,10 +279,10 @@ ${weakTags.length > 0 ? `- Prioritize reinforcing these weak topics from the stu
 ${avoid.length > 0 ? `- Do NOT repeat or closely paraphrase these recent questions:\n${avoid.slice(0, 12).map((a) => `  * ${a.slice(0, 120)}`).join('\n')}` : ''}
 
 Strict Quality Rules:
-1. NO simple sample data or textbook one-liners. Every question must sharpen critical thinking, speed, and accuracy.
+1. NO simple sample data, textbook one-liners, or numeric-only variations of the same problem template. Vary the underlying reasoning pattern and real-world scenario.
 2. Provide EXACTLY 4 DISTINCT, plausible distractor options (never duplicate an option).
 3. Double-check every math/code/logic answer rigorously before writing the JSON so answer_index (strict integer 0, 1, 2, or 3) is 100% mathematically and factually correct.
-4. "explanation" must be at least 20 characters: state the core rule/trick, show the step-by-step derivation to the correct answer, and briefly note the trap behind the most common wrong option.
+4. "explanation" must be at least 30 characters and follow this concise structure: "Steps: <clear step-by-step derivation> | Shortcut: <fastest exam trick or elimination rule> | Common Mistake: <why the top wrong option traps students>".
 5. "category" must be one of: "quant", "reasoning", "grammar", "vocab", "corporate", "core".
 6. "tag" must be short and specific (e.g., "Profit & Loss · Trap", "Seating · Linear", "SQL · Indexing", "Modifiers").
 
@@ -261,7 +295,7 @@ Return ONLY a valid JSON array with ${count} objects, each matching:
     "prompt": "Clear, complete question text",
     "options": ["Option A", "Option B", "Option C", "Option D"],
     "answer_index": 0,
-    "explanation": "Step-by-step reasoning + why common distractor fails."
+    "explanation": "Steps: ... | Shortcut: ... | Common Mistake: ..."
   }
 ]`
 

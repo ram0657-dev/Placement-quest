@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react'
-import { AlertTriangle, BarChart3, Clock, Gauge, Target, TrendingDown, Zap } from 'lucide-react'
+import { AlertTriangle, BarChart3, Clock, Compass, Gauge, Layers, RefreshCw, Target, TrendingDown, Zap } from 'lucide-react'
+import type { AdaptiveLearningSummary, MasteryLevel } from '../lib/learningEngine'
 import type { DifficultyLevel, ErrorType, QuestionAttempt } from '../types'
 
 interface ErrorAnalysisProps {
   attempts: QuestionAttempt[]
+  adaptiveSummary?: AdaptiveLearningSummary
   onPracticeWeak: (cat: string) => void
   loading?: boolean
 }
@@ -31,9 +33,17 @@ const CAT_LABELS: Record<string, string> = {
   core: 'Core CS',
 }
 
+const MASTERY_STYLES: Record<MasteryLevel, string> = {
+  Unassessed: 'text-zinc-500 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40',
+  'Needs Work': 'text-rose-600 dark:text-rose-400 border-rose-500/30 bg-rose-50 dark:bg-rose-950/30',
+  Developing: 'text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-50 dark:bg-amber-950/30',
+  Proficient: 'text-blue-600 dark:text-blue-400 border-blue-500/30 bg-blue-50 dark:bg-blue-950/30',
+  Mastered: 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30',
+}
+
 const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string }> = {
   rushed: {
-    label: 'Rushed (<12s)',
+    label: 'Rushed (<10s)',
     color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border-amber-500/30',
     tip: 'Slow down on the first read — spot constraints before picking.',
   },
@@ -54,7 +64,12 @@ const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string 
   },
 }
 
-export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({ attempts, onPracticeWeak, loading }) => {
+export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
+  attempts,
+  adaptiveSummary,
+  onPracticeWeak,
+  loading,
+}) => {
   const [filterCat, setFilterCat] = useState<string>('all')
   const [filterErr, setFilterErr] = useState<string>('all')
 
@@ -324,6 +339,167 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({ attempts, onPracti
               </button>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Adaptive Learning Plan */}
+      {adaptiveSummary && (
+        <div className="space-y-4 pt-2 border-t border-zinc-100 dark:border-zinc-800/70">
+          {/* Insufficient evidence notice */}
+          {adaptiveSummary.insufficientEvidenceCount > 0 && (
+            <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/50 px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+                {adaptiveSummary.insufficientEvidenceCount} wrong attempt{adaptiveSummary.insufficientEvidenceCount === 1 ? '' : 's'}
+              </span>{' '}
+              left unclassified — insufficient timing or repeat-mistake evidence yet to assign a reliable root cause.
+            </div>
+          )}
+
+          {/* Difficulty Recommendation & Daily Plan */}
+          <div className="grid md:grid-cols-2 gap-3.5">
+            <div className="rounded-lg border border-blue-500/25 bg-blue-50/40 dark:bg-blue-950/20 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5">
+                  <Compass className="w-3.5 h-3.5 text-blue-500" />
+                  Recommended Difficulty
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-blue-500/30 text-blue-700 dark:text-blue-300 bg-white/70 dark:bg-zinc-950/70 capitalize">
+                  {adaptiveSummary.recommendation.confidence} confidence
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                  {PHASE_LABELS[adaptiveSummary.recommendation.recommended]}
+                </span>
+                {adaptiveSummary.recommendation.sampleSize > 0 && (
+                  <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                    {adaptiveSummary.recommendation.recentAccuracy}% acc · {adaptiveSummary.recommendation.avgSec}s avg (n={adaptiveSummary.recommendation.sampleSize})
+                  </span>
+                )}
+              </div>
+              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                {adaptiveSummary.recommendation.reason}
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-3.5 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-zinc-900 dark:text-zinc-100 inline-flex items-center gap-1.5">
+                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                  Personalized Daily Distribution
+                </span>
+                <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                  {adaptiveSummary.dailyDistribution.reduce((s, d) => s + d.count, 0)} Qs/day
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {adaptiveSummary.dailyDistribution.map((slot) => (
+                  <button
+                    key={slot.category}
+                    onClick={() => onPracticeWeak(slot.category)}
+                    className="text-left rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-2 py-1.5 hover:border-blue-500/40 transition"
+                  >
+                    <div className="flex items-center justify-between text-[11px] font-medium text-zinc-800 dark:text-zinc-200">
+                      <span>{CAT_LABELS[slot.category] || slot.category}</span>
+                      <span className="font-mono text-[10px] text-blue-600 dark:text-blue-400 tabular-nums">
+                        {slot.count} ({slot.sharePct}%)
+                      </span>
+                    </div>
+                    <div className="text-[9px] text-zinc-500 truncate mt-0.5">{slot.focusReason}</div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Topic-Wise Mastery Scores */}
+          {adaptiveSummary.topicMastery.length > 0 && (
+            <div className="space-y-2">
+              <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                Topic-Wise Mastery Scores
+              </div>
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {adaptiveSummary.topicMastery.slice(0, 9).map((tm) => (
+                  <button
+                    key={tm.tag}
+                    onClick={() => onPracticeWeak(tm.category)}
+                    className="text-left rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-950/40 p-2.5 space-y-1.5 hover:border-blue-500/40 transition"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="text-[11px] font-medium text-zinc-900 dark:text-zinc-100 line-clamp-1">
+                        {tm.tag}
+                      </span>
+                      <span className={`shrink-0 px-1.5 py-0.5 rounded border text-[9px] font-mono ${MASTERY_STYLES[tm.level]}`}>
+                        {tm.level}
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-zinc-200/70 dark:bg-zinc-800 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${
+                          tm.masteryScore >= 85
+                            ? 'bg-emerald-500'
+                            : tm.masteryScore >= 70
+                            ? 'bg-blue-500'
+                            : tm.masteryScore >= 45
+                            ? 'bg-amber-500'
+                            : 'bg-rose-500'
+                        }`}
+                        style={{ width: `${tm.masteryScore}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500 tabular-nums">
+                      <span>{tm.masteryScore}/100 · {tm.accuracy}% ({tm.correct}/{tm.attempts})</span>
+                      <span>{tm.avgSec}s</span>
+                    </div>
+                    {tm.recurringMistake && (
+                      <div className="text-[9px] font-mono text-rose-600 dark:text-rose-400">
+                        Recurring: {tm.recurringMistake}
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Spaced Repetition Review Queue */}
+          {adaptiveSummary.reviewQueue.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+                  Spaced Repetition Queue ({adaptiveSummary.dueReviewCount} due now)
+                </div>
+                <span className="text-[10px] font-mono text-zinc-500">1d → 3d → 7d → 14d → 30d</span>
+              </div>
+              <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                {adaptiveSummary.reviewQueue.slice(0, 6).map((item) => (
+                  <div
+                    key={item.questionId}
+                    className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/40 dark:bg-zinc-950/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[10px] font-mono">
+                        <span className="text-blue-600 dark:text-blue-400 font-semibold">{item.tag}</span>
+                        <span className="text-zinc-400">· P{item.difficulty}</span>
+                        <span className="text-zinc-400">· {item.wrongCount} miss{item.wrongCount === 1 ? '' : 'es'}</span>
+                      </div>
+                      <p className="text-[11px] text-zinc-800 dark:text-zinc-200 truncate mt-0.5">{item.prompt}</p>
+                    </div>
+                    <span
+                      className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-mono ${
+                        item.isDue
+                          ? 'text-rose-600 dark:text-rose-400 border-rose-500/30 bg-rose-50 dark:bg-rose-950/30'
+                          : 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30'
+                      }`}
+                    >
+                      {item.statusLabel}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

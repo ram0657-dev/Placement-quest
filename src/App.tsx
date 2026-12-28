@@ -54,6 +54,7 @@ import {
 import { COMPANY_DRILLS } from './data/companyDrills'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { filterValidUniqueQuestions } from './lib/questionValidator'
+import { buildAdaptiveSummary, classifyErrorEvidence } from './lib/learningEngine'
 import {
   clearActiveSession,
   enqueueWrite,
@@ -1163,13 +1164,17 @@ export default function App() {
       const secs = Math.round(timeTakenMs / 1000)
       const qDiff: DifficultyLevel = currentQ.difficulty || difficulty
       const targetSec = PHASE_META[qDiff].targetSec
-      let errorType: ErrorType | null = null
-      if (!ok) {
-        if (secs < 12) errorType = 'rushed'
-        else if (secs > targetSec) errorType = 'time_pressure'
-        else if (qDiff >= 3 || ws.missedIds.includes(currentQ.id)) errorType = 'concept_gap'
-        else errorType = 'careless'
-      }
+      const priorTagHistory = attempts.filter(
+        (a) => (a.tag || a.category) === (currentQ.tag || currentQ.category)
+      )
+      const errorType: ErrorType | null = classifyErrorEvidence({
+        isCorrect: ok,
+        secs,
+        targetSec,
+        previouslyMissedQuestion: ws.missedIds.includes(currentQ.id),
+        priorTagAttempts: priorTagHistory.length,
+        priorTagWrong: priorTagHistory.filter((a) => !a.is_correct).length,
+      })
       setLastAttemptMeta({ secs, errorType })
 
       playBeep(ws.sound, ok ? 659 : 220, ok ? 0.14 : 0.18, 0.05)
@@ -1262,7 +1267,7 @@ export default function App() {
 
       awardXP(ok ? 15 + qDiff * 5 : 5, ok ? 8 + qDiff * 2 : 2, currentQ.category, currentQ.id, ok)
     },
-    [activeCompanyDrill, awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
+    [activeCompanyDrill, attempts, awardXP, combo, currentQ, difficulty, profile, selectedOpt, updateWs, ws.missedIds, ws.sound]
   )
 
   const nextQuestion = useCallback(() => {
@@ -1452,6 +1457,24 @@ export default function App() {
     }
     return arr
   }, [ws.activity])
+
+  const adaptiveSummary = useMemo(
+    () =>
+      buildAdaptiveSummary({
+        attempts,
+        currentPhase: difficulty,
+        dailyGoal: ws.dailyGoal,
+        catStats: {
+          quant: ws.catStats.quant || { a: 0, c: 0 },
+          reasoning: ws.catStats.reasoning || { a: 0, c: 0 },
+          grammar: ws.catStats.grammar || { a: 0, c: 0 },
+          vocab: ws.catStats.vocab || { a: 0, c: 0 },
+          corporate: ws.catStats.corporate || { a: 0, c: 0 },
+          core: ws.catStats.core || { a: 0, c: 0 },
+        },
+      }),
+    [attempts, difficulty, ws.catStats, ws.dailyGoal]
+  )
 
   if (!authReady) {
     return (
@@ -1762,6 +1785,7 @@ export default function App() {
             <div className="space-y-4">
               <ErrorAnalysis
                 attempts={attempts}
+                adaptiveSummary={adaptiveSummary}
                 loading={loadingAttempts}
                 onPracticeWeak={(cat) => {
                   const valid = ['quant', 'reasoning', 'grammar', 'vocab', 'corporate', 'core'].includes(cat)
