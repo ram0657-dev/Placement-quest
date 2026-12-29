@@ -1896,7 +1896,7 @@ export default function App() {
                     <button
  type="button"
  onClick={() => startTrack('missed')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-status-error/50 bg-white text-xs font-medium text-status-error dark:text-status-error hover:bg-status-error/15 dark:hover:bg-rose-950/30 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-status-error/50 bg-white text-xs font-medium text-status-error dark:text-status-error hover:bg-status-error/15 dark:bg-status-error/15 transition"
                     >
  Review {adaptiveSummary.dueReviewCount} Due
                     </button>
@@ -1939,7 +1939,7 @@ export default function App() {
  d.val === 0
                         ? 'bg-surface-elevated'
                         : d.val < 3
-                        ? 'bg-blue-200 '
+                        ? 'bg-brand '
                         : d.val < 8
                         ? 'bg-brand dark:bg-brand'
                         : 'bg-brand'
@@ -2331,7 +2331,7 @@ export default function App() {
                           ? 'bg-brand animate-pulse'
                           : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
                           ? 'bg-status-success/15'
-                          : 'bg-zinc-400'
+                          : 'bg-surface-elevated'
                       }`} />
                       {companyAiLoading
                         ? 'Syncing Trends…'
@@ -2377,7 +2377,7 @@ export default function App() {
  onClick={() => startTrack(c)}
  className={`h-7 px-3 rounded-none text-xs font-medium capitalize border transition ${
                               !timedMode && category === c
-                                ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                                ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
                                 : 'bg-surface-secondary text-ink-secondary border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated'
                             }`}
                           >
@@ -2494,7 +2494,7 @@ export default function App() {
  setSelectedOpt(null)
  setHeldQ(null)
                               }}
- className="h-9 px-4 rounded-none bg-status-success/15 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
+ className="h-9 px-4 rounded-none bg-status-success/15 bg-status-success/15 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
                             >
  Start {PHASE_META[testSummary.unlockedNext].short}
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -2574,14 +2574,14 @@ export default function App() {
  const chosen = selectedOpt === idx
  const isRight = idx === currentQ.answer_index
  let cls =
-                        'border-line hover:border-line dark:hover:border-zinc-600 bg-surface-elevated '
+                        'border-line hover:border-line dark:hover:border-line bg-surface-elevated '
  if (selectedOpt !== null) {
  if (isRight)
  cls =
-                            'border-status-success/50 bg-status-success/15  text-emerald-900 dark:text-emerald-200'
+                            'border-status-success/50 bg-status-success/15  text-status-success dark:text-status-success'
  else if (chosen)
  cls =
-                            'border-status-error/50 bg-status-error/15  text-rose-900 dark:text-rose-200'
+                            'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
  else cls = 'border-line dark:border-line opacity-50'
                       }
  return (
@@ -2676,7 +2676,7 @@ export default function App() {
                       }
                     }}
  placeholder="Type answer…"
- className="w-44 h-12 mx-auto text-center text-2xl font-mono rounded-none border border-line bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-blue-500/40 tabular-nums"
+ className="w-44 h-12 mx-auto text-center text-2xl font-mono rounded-none border border-line bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-brand/40 tabular-nums"
                   />
                 </div>
               ) : (
@@ -2722,7 +2722,7 @@ export default function App() {
                     }}
  className={`h-7 px-3 rounded-none text-xs font-medium border ${
  speakTab === tab.id
-                        ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                        ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
                         : 'bg-surface-secondary text-ink-secondary border-line'
                     }`}
                   >
@@ -2756,7 +2756,7 @@ export default function App() {
  onChange={(e) => setSpeakText(e.target.value)}
  rows={8}
  placeholder="Draft your Wipro 20-minute formal essay or speak with the live filler detector…"
- className="w-full rounded-none border border-line bg-surface-elevated p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full rounded-none border border-line bg-surface-elevated p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand/40"
                   />
 
                   <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums">
@@ -2810,7 +2810,7 @@ export default function App() {
                   <div className="flex gap-2">
                     <button
  onClick={() => setSpeakRunning((r) => !r)}
- className="flex-1 h-8 rounded-none bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium"
+ className="flex-1 h-8 rounded-none bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium"
                     >
                       {speakRunning ? 'Pause' : 'Start'}
                     </button>
@@ -3195,7 +3195,7 @@ export default function App() {
  value={profName}
  onChange={(e) => setProfName(e.target.value)}
  placeholder="Aarav Sharma"
- className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                         />
                       </label>
                       <label className="block">
@@ -3204,7 +3204,7 @@ export default function App() {
  type="date"
  value={profDate}
  onChange={(e) => setProfDate(e.target.value)}
- className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                         />
                       </label>
                     </div>
@@ -3215,7 +3215,7 @@ export default function App() {
  value={profCollege}
  onChange={(e) => setProfCollege(e.target.value)}
  placeholder="e.g., ABC Institute of Technology, City"
- className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
                       />
                     </label>
                     <div className="flex items-center justify-between gap-3 pt-1">
@@ -3258,7 +3258,7 @@ export default function App() {
                     </div>
                     <button
  onClick={handleSignOut}
- className="w-full h-9 rounded-none border border-line hover:border-status-error/50 hover:bg-status-error/15 dark:hover:bg-rose-950/30 text-xs font-medium text-status-error dark:text-status-error inline-flex items-center justify-center gap-1.5 transition"
+ className="w-full h-9 rounded-none border border-line hover:border-status-error/50 hover:bg-status-error/15 dark:bg-status-error/15 text-xs font-medium text-status-error dark:text-status-error inline-flex items-center justify-center gap-1.5 transition"
                     >
                       <LogOut className="w-3.5 h-3.5" /> Sign Out
                     </button>
@@ -3355,7 +3355,7 @@ export default function App() {
  notify('Workspace reset')
                       }
                     }}
- className="h-8 px-3 rounded-none bg-status-error/15 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3 rounded-none bg-status-error/15 bg-status-error/15 text-white text-xs font-medium inline-flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Reset All Progress
                   </button>
@@ -3421,7 +3421,7 @@ export default function App() {
  value={newPassword}
  onChange={(e) => setNewPassword(e.target.value)}
  placeholder="New password"
- className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-brand/40"
               />
               <div className="flex items-center justify-end gap-2">
                 <button

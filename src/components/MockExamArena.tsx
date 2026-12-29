@@ -288,7 +288,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             </span>
             <button
  onClick={finishMock}
- className="h-9 px-3 rounded-none bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium hover:opacity-90 transition"
+ className="h-9 px-3 rounded-none bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium hover:opacity-90 transition"
             >
  Submit Exam
             </button>
@@ -359,7 +359,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  onClick={() => handleSelectOption(curQ, idx)}
  className={`w-full text-left px-3.5 py-2.5 rounded-none border text-xs transition flex items-center gap-2.5 ${
  selected
-                        ? 'border-brand/50 bg-brand-muted  text-blue-900 dark:text-blue-200 font-medium'
+                        ? 'border-brand/50 bg-brand-muted  text-brand dark:text-brand font-medium'
                         : 'border-line hover:border-line dark:hover:border-line text-ink-primary '
                     }`}
                   >
@@ -390,7 +390,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               ) : (
                 <button
  onClick={advanceSection}
- className="h-8 px-3.5 rounded-none bg-status-success/15 text-white text-xs font-medium inline-flex items-center gap-1 hover:bg-emerald-700 transition"
+ className="h-8 px-3.5 rounded-none bg-status-success/15 text-white text-xs font-medium inline-flex items-center gap-1 bg-status-success/15 transition"
                 >
                   {sectionIdx < pattern.sections.length - 1 ? 'Lock & Next Section' : 'Finish & View Report'}
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -532,7 +532,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  onClick={() => setScaleMultiplier(m)}
  className={`h-7 px-2.5 rounded-none font-mono text-[10px] border transition ${
  scaleMultiplier === m
-                        ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                        ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
                         : 'border-line text-ink-secondary'
                     }`}
                   >

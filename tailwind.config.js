@@ -5,9 +5,11 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['Inter', 'Geist', 'system-ui', '-apple-system', 'sans-serif'],
-        sans: ['Inter', 'Geist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"JetBrains Mono"', '"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        display: ['Sora', 'Geist', 'system-ui', '-apple-system', 'sans-serif'],
+        editorial: ['"Instrument Serif"', 'Georgia', '"Times New Roman"', 'serif'],
+        sans: ['Geist', 'Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"Geist Mono"', '"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        code: ['"JetBrains Mono"', '"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         surface: {
@@ -19,6 +21,7 @@ export default {
           DEFAULT: 'var(--accent-primary)',
           contrast: 'var(--accent-contrast)',
           muted: 'var(--accent-muted)',
+          line: 'var(--accent-line)',
         },
         ink: {
           primary: 'var(--text-primary)',
@@ -35,21 +38,19 @@ export default {
       },
       borderRadius: {
         none: '0px',
-        sm: '1px',
-        DEFAULT: '2px',
-        md: '2px',
-        lg: '2px',
-        xl: '2px',
-        '2xl': '2px',
+        sm: '4px',
+        DEFAULT: '6px',
+        md: '6px',
+        lg: '7px',
+        xl: '10px',
+        '2xl': '12px',
       },
       boxShadow: {
-        none: 'none',
-        surface: 'none',
-        elevated: 'none',
+        device: 'var(--device-shadow)',
       },
       transitionDuration: {
-        fast: '120ms',
-        base: '180ms',
+        fast: '140ms',
+        base: '220ms',
       },
     },
   },

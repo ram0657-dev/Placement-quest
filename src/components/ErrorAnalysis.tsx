@@ -516,7 +516,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
  onClick={() => setFilterCat(c)}
  className={`h-6 px-2 rounded text-[10px] font-medium capitalize border transition ${
  filterCat === c
-                    ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                    ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
                     : 'border-line text-ink-secondary hover:text-ink-primary dark:hover:text-ink-primary'
                 }`}
               >

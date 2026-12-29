@@ -87,7 +87,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
  onClick={() => setCompanyFilter(co)}
  className={`h-6 px-2 rounded text-[10px] font-medium border transition ${
  companyFilter === co
-                    ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                    ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
                     : 'border-line text-ink-secondary'
                 }`}
               >
@@ -161,7 +161,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
             <p className="text-xs text-ink-primary leading-relaxed">{problem.description}</p>
 
             {showHint && (
-              <div className="rounded-none border border-status-warning/50 bg-status-warning/15 px-3 py-2 text-[11px] text-amber-800 dark:text-status-warning">
+              <div className="rounded-none border border-status-warning/50 bg-status-warning/15 px-3 py-2 text-[11px] text-status-warning dark:text-status-warning">
                 {problem.hint}
               </div>
             )}
@@ -209,7 +209,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
                   })
                 }
               }}
- className="w-full rounded-none border border-line bg-surface-elevated p-3 font-mono text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-blue-500/40 leading-relaxed"
+ className="w-full rounded-none border border-line bg-surface-elevated p-3 font-mono text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-brand/40 leading-relaxed"
             />
 
             <div className="flex flex-wrap items-center gap-2">
