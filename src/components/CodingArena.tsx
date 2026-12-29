@@ -57,21 +57,21 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
 
  return (
     <div className="space-y-4">
-      <div className="rounded-xl border border-line bg-surface-secondary p-5 flex flex-wrap items-start justify-between gap-3">
+      <div className="rounded-none border border-line bg-surface-secondary p-5 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-ink-primary flex items-center gap-2">
-            <Code2 className="w-4 h-4 text-blue-600" />
+            <Code2 className="w-4 h-4 text-brand" />
  Coding Practice Arena
           </h2>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-ink-secondary mt-0.5">
  JavaScript sandbox running inside an isolated Web Worker (no DOM/network access, 2.5s timeout limit, 8 KB output cap).
           </p>
         </div>
         <div className="flex items-center gap-2 text-[11px] font-mono">
-          <span className="px-2 py-1 rounded-md border border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300 inline-flex items-center gap-1">
+          <span className="px-2 py-1 rounded-none border border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success inline-flex items-center gap-1">
             <Shield className="w-3 h-3" /> Isolated Worker
           </span>
-          <span className="px-2 py-1 rounded-md border border-line text-ink-secondary tabular-nums">
+          <span className="px-2 py-1 rounded-none border border-line text-ink-secondary tabular-nums">
             {solvedIds.length}/{CODING_PROBLEMS.length} solved
           </span>
         </div>
@@ -79,7 +79,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
 
       <div className="grid lg:grid-cols-12 gap-4">
         {/* Problem list */}
-        <div className="lg:col-span-4 rounded-xl border border-line bg-surface-secondary p-3.5 space-y-3">
+        <div className="lg:col-span-4 rounded-none border border-line bg-surface-secondary p-3.5 space-y-3">
           <div className="flex flex-wrap gap-1">
             {['All', 'TCS', 'Infosys', 'Wipro', 'Deloitte', 'HCLTech'].map((co) => (
               <button
@@ -87,8 +87,8 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
  onClick={() => setCompanyFilter(co)}
  className={`h-6 px-2 rounded text-[10px] font-medium border transition ${
  companyFilter === co
-                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
-                    : 'border-line text-zinc-500'
+                    ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                    : 'border-line text-ink-secondary'
                 }`}
               >
                 {co}
@@ -108,31 +108,31 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
  setSummary(null)
  setShowHint(false)
                   }}
- className={`w-full text-left p-2.5 rounded-lg border transition ${
+ className={`w-full text-left p-2.5 rounded-none border transition ${
  active
-                      ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                      : 'border-line hover:border-zinc-300 dark:hover:border-zinc-700'
+                      ? 'border-brand/50 bg-brand-muted '
+                      : 'border-line hover:border-line dark:hover:border-line'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-ink-primary truncate">
                       {p.title}
                     </span>
-                    {solved && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                    {solved && <CheckCircle2 className="w-3.5 h-3.5 text-status-success shrink-0" />}
                   </div>
                   <div className="flex items-center gap-2 text-[10px] font-mono mt-1">
                     <span
  className={
  p.difficulty === 'Easy'
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-status-success dark:text-status-success'
                           : p.difficulty === 'Medium'
-                          ? 'text-amber-600 dark:text-amber-400'
-                          : 'text-rose-600 dark:text-rose-400'
+                          ? 'text-status-warning dark:text-status-warning'
+                          : 'text-status-error dark:text-status-error'
                       }
                     >
                       {p.difficulty}
                     </span>
-                    <span className="text-zinc-400">· {p.topic}</span>
+                    <span className="text-ink-secondary">· {p.topic}</span>
                   </div>
                 </button>
               )
@@ -142,26 +142,26 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
 
         {/* Statement + Editor + Runner */}
         <div className="lg:col-span-8 space-y-3">
-          <div className="rounded-xl border border-line bg-surface-secondary p-4 space-y-3">
+          <div className="rounded-none border border-line bg-surface-secondary p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-ink-primary">{problem.title}</h3>
-                <div className="text-[10px] font-mono text-zinc-500 mt-0.5">
+                <div className="text-[10px] font-mono text-ink-secondary mt-0.5">
                   {problem.targetComplexity} · {problem.companies.join(', ')}
                 </div>
               </div>
               <button
  onClick={() => setShowHint((h) => !h)}
- className="h-7 px-2.5 rounded-md border border-line text-[11px] text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1"
+ className="h-7 px-2.5 rounded-none border border-line text-[11px] text-ink-secondary dark:text-ink-secondary inline-flex items-center gap-1"
               >
-                <Lightbulb className="w-3 h-3 text-amber-500" /> {showHint ? 'Hide Hint' : 'Hint'}
+                <Lightbulb className="w-3 h-3 text-status-warning" /> {showHint ? 'Hide Hint' : 'Hint'}
               </button>
             </div>
 
             <p className="text-xs text-ink-primary leading-relaxed">{problem.description}</p>
 
             {showHint && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/20 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+              <div className="rounded-none border border-status-warning/50 bg-status-warning/15 px-3 py-2 text-[11px] text-amber-800 dark:text-status-warning">
                 {problem.hint}
               </div>
             )}
@@ -178,14 +178,14 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
             </div>
           </div>
 
-          <div className="rounded-xl border border-line bg-surface-secondary p-4 space-y-2.5">
+          <div className="rounded-none border border-line bg-surface-secondary p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono text-zinc-500 inline-flex items-center gap-1.5">
+              <span className="text-[11px] font-mono text-ink-secondary inline-flex items-center gap-1.5">
                 <Terminal className="w-3.5 h-3.5" /> solution.js · fn `{problem.functionName}`
               </span>
               <button
  onClick={() => setCodeByProblem((prev) => ({ ...prev, [problem.id]: problem.starterCode }))}
- className="text-[11px] text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 inline-flex items-center gap-1"
+ className="text-[11px] text-ink-secondary hover:text-ink-primary dark:hover:text-ink-primary inline-flex items-center gap-1"
               >
                 <RotateCcw className="w-3 h-3" /> Reset
               </button>
@@ -209,21 +209,21 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
                   })
                 }
               }}
- className="w-full rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 p-3 font-mono text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-blue-500/40 leading-relaxed"
+ className="w-full rounded-none border border-line bg-surface-elevated p-3 font-mono text-xs text-ink-primary focus:outline-none focus:ring-2 focus:ring-blue-500/40 leading-relaxed"
             />
 
             <div className="flex flex-wrap items-center gap-2">
               <button
  disabled={running}
  onClick={() => handleRun(false)}
- className="h-8 px-3 rounded-lg border border-line text-xs font-medium text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5 hover:border-blue-500/40 disabled:opacity-50"
+ className="h-8 px-3 rounded-none border border-line text-xs font-medium text-ink-primary inline-flex items-center gap-1.5 hover:border-brand/50 disabled:opacity-50"
               >
                 <Play className="w-3 h-3" /> {running ? 'Running…' : 'Run Sample Tests'}
               </button>
               <button
  disabled={running}
  onClick={() => handleRun(true)}
- className="h-8 px-3.5 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+ className="h-8 px-3.5 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-3.5 h-3.5" /> Submit (All Tests)
               </button>
@@ -232,7 +232,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
 
           {/* Test results */}
           {summary && (
-            <div className="rounded-xl border border-line bg-surface-secondary p-4 space-y-2.5">
+            <div className="rounded-none border border-line bg-surface-secondary p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-ink-primary">
                   {summary.timedOut
@@ -241,13 +241,13 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
                     ? 'Execution Error'
                     : `Passed ${summary.passedCount}/${summary.totalCount} test cases`}
                 </span>
-                <span className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                <span className="font-mono text-[10px] text-ink-secondary tabular-nums">
                   {summary.totalRuntimeMs} ms total
                 </span>
               </div>
 
               {summary.runtimeError && (
-                <div className="rounded-lg border border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 p-2.5 font-mono text-[11px] text-rose-700 dark:text-rose-300">
+                <div className="rounded-none border border-status-error/50 bg-status-error/15 p-2.5 font-mono text-[11px] text-status-error dark:text-status-error">
                   {summary.runtimeError}
                 </div>
               )}
@@ -256,28 +256,28 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
                 {summary.results.map((r) => (
                   <div
  key={r.id}
- className={`rounded-lg border px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2 ${
+ className={`rounded-none border px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2 ${
  r.passed
-                        ? 'border-emerald-500/30 bg-emerald-50/40 dark:bg-emerald-950/15'
-                        : 'border-rose-500/30 bg-rose-50/40 dark:bg-rose-950/15'
+                        ? 'border-status-success/50 bg-status-success/15 '
+                        : 'border-status-error/50 bg-status-error/15 '
                     }`}
                   >
                     <div className="flex items-center gap-2">
                       {r.passed ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-status-success" />
                       ) : (
-                        <XCircle className="w-3.5 h-3.5 text-rose-500" />
+                        <XCircle className="w-3.5 h-3.5 text-status-error" />
                       )}
                       <span className="font-medium text-ink-primary">{r.label}</span>
                       {r.hidden && (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-zinc-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-mono text-ink-secondary">
                           <EyeOff className="w-3 h-3" /> hidden
                         </span>
                       )}
                     </div>
-                    <div className="font-mono text-[10px] text-zinc-500 tabular-nums">
+                    <div className="font-mono text-[10px] text-ink-secondary tabular-nums">
                       {r.error ? (
-                        <span className="text-rose-500">{r.error}</span>
+                        <span className="text-status-error">{r.error}</span>
                       ) : !r.passed && !r.hidden ? (
                         <span>
  got {JSON.stringify(r.actual)} · expected {JSON.stringify(r.expected)}

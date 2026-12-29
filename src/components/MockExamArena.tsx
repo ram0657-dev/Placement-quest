@@ -262,33 +262,33 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
 
  return (
       <div className="space-y-4">
-        <div className="rounded-xl border border-line bg-surface-secondary p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-none border border-line bg-surface-secondary p-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-ink-primary">
                 {pattern.examName}
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-blue-500/30 text-brand bg-blue-50/70 dark:bg-blue-950/30">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-brand/50 text-brand bg-brand-muted">
                 {curSec.name}
               </span>
             </div>
-            <p className="text-[11px] text-zinc-500 mt-0.5">
+            <p className="text-[11px] text-ink-secondary mt-0.5">
  Question {qIdx + 1} of {qs.length} · {negativeMarking ? '−0.25 negative marking' : 'No negative marking'}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span
- className={`px-3 py-1.5 rounded-lg font-mono text-sm font-semibold tabular-nums border inline-flex items-center gap-1.5 ${
+ className={`px-3 py-1.5 rounded-none font-mono text-sm font-semibold tabular-nums border inline-flex items-center gap-1.5 ${
  lowTime
-                  ? 'border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'
-                  : 'border-line bg-zinc-50 dark:bg-zinc-950 text-ink-primary'
+                  ? 'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
+                  : 'border-line bg-surface-elevated  text-ink-primary'
               }`}
             >
               <Clock className="w-3.5 h-3.5" /> {fmtTime(timeLeft)}
             </span>
             <button
  onClick={finishMock}
- className="h-9 px-3 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium hover:opacity-90 transition"
+ className="h-9 px-3 rounded-none bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium hover:opacity-90 transition"
             >
  Submit Exam
             </button>
@@ -310,12 +310,12 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  setSectionIdx(idx)
  setQIdx(0)
                 }}
- className={`px-3 py-1.5 rounded-lg border text-xs flex items-center gap-1.5 transition ${
+ className={`px-3 py-1.5 rounded-none border text-xs flex items-center gap-1.5 transition ${
  active
-                    ? 'border-blue-600 bg-brand text-brand-contrast font-medium'
+                    ? 'border-brand/50 bg-brand text-brand-contrast font-medium'
                     : locked || (strictLock && idx !== sectionIdx)
-                    ? 'border-line text-zinc-400 opacity-60 cursor-not-allowed'
-                    : 'border-line bg-surface-secondary text-ink-primary hover:border-blue-500/40'
+                    ? 'border-line text-ink-secondary opacity-60 cursor-not-allowed'
+                    : 'border-line bg-surface-secondary text-ink-primary hover:border-brand/50'
                 }`}
               >
                 {locked && <Lock className="w-3 h-3" />}
@@ -330,17 +330,17 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
 
         {/* Question Card */}
         {curQ && (
-          <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
-            <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500">
+          <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
+            <div className="flex items-center justify-between text-[11px] font-mono text-ink-secondary">
               <span>{curQ.tag}</span>
               <span className="inline-flex items-center gap-1">
                 {curQ.source === 'ai' ? (
                   <>
-                    <Sparkles className="w-3 h-3 text-indigo-500" /> AI Simulation
+                    <Sparkles className="w-3 h-3 text-brand" /> AI Simulation
                   </>
                 ) : (
                   <>
-                    <ShieldCheck className="w-3 h-3 text-emerald-500" /> Verified Bank
+                    <ShieldCheck className="w-3 h-3 text-status-success" /> Verified Bank
                   </>
                 )}
               </span>
@@ -357,13 +357,13 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
                   <button
  key={idx}
  onClick={() => handleSelectOption(curQ, idx)}
- className={`w-full text-left px-3.5 py-2.5 rounded-lg border text-xs transition flex items-center gap-2.5 ${
+ className={`w-full text-left px-3.5 py-2.5 rounded-none border text-xs transition flex items-center gap-2.5 ${
  selected
-                        ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200 font-medium'
-                        : 'border-line hover:border-zinc-300 dark:hover:border-zinc-700 text-zinc-800 dark:text-zinc-200'
+                        ? 'border-brand/50 bg-brand-muted  text-blue-900 dark:text-blue-200 font-medium'
+                        : 'border-line hover:border-line dark:hover:border-line text-ink-primary '
                     }`}
                   >
-                    <span className="w-5 h-5 rounded-md border border-current/25 flex items-center justify-center font-mono text-[10px] shrink-0">
+                    <span className="w-5 h-5 rounded-none border border-current/25 flex items-center justify-center font-mono text-[10px] shrink-0">
                       {String.fromCharCode(65 + idx)}
                     </span>
                     <span>{opt}</span>
@@ -376,21 +376,21 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <button
  disabled={qIdx === 0 || (pattern.noBackNavigation && strictLock)}
  onClick={() => setQIdx((i) => Math.max(0, i - 1))}
- className="h-8 px-3 rounded-lg border border-line text-xs text-zinc-600 dark:text-zinc-300 inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+ className="h-8 px-3 rounded-none border border-line text-xs text-ink-secondary dark:text-ink-secondary inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Previous
               </button>
               {qIdx < qs.length - 1 ? (
                 <button
  onClick={() => setQIdx((i) => i + 1)}
- className="h-8 px-3.5 rounded-lg bg-brand text-brand-contrast text-xs font-medium inline-flex items-center gap-1 hover:bg-blue-700 transition"
+ className="h-8 px-3.5 rounded-none bg-brand text-brand-contrast text-xs font-medium inline-flex items-center gap-1 hover:bg-brand transition"
                 >
  Next Question <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
                 <button
  onClick={advanceSection}
- className="h-8 px-3.5 rounded-lg bg-emerald-600 text-white text-xs font-medium inline-flex items-center gap-1 hover:bg-emerald-700 transition"
+ className="h-8 px-3.5 rounded-none bg-status-success/15 text-white text-xs font-medium inline-flex items-center gap-1 hover:bg-emerald-700 transition"
                 >
                   {sectionIdx < pattern.sections.length - 1 ? 'Lock & Next Section' : 'Finish & View Report'}
                   <ChevronRight className="w-3.5 h-3.5" />
@@ -406,21 +406,21 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  return (
     <div className="space-y-4">
       {/* Header & Company Picker */}
-      <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
+      <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold text-ink-primary flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-blue-600" />
+              <FileCheck2 className="w-4 h-4 text-brand" />
  Company Mock Examinations
             </h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-xs text-ink-secondary mt-0.5">
  Sectional timed simulations grounded in reported 2026 placement patterns. Practice Arena remains unchanged.
             </p>
           </div>
           {onOpenCoding && (
             <button
  onClick={onOpenCoding}
- className="h-8 px-3 rounded-lg border border-line text-xs font-medium text-ink-primary hover:border-blue-500/40 transition"
+ className="h-8 px-3 rounded-none border border-line text-xs font-medium text-ink-primary hover:border-brand/50 transition"
             >
  Open Coding Round →
             </button>
@@ -434,21 +434,21 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <button
  key={p.slug}
  onClick={() => setSelectedSlug(p.slug)}
- className={`p-3 rounded-lg border text-left transition ${
+ className={`p-3 rounded-none border text-left transition ${
  active
-                    ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                    : 'border-line hover:border-zinc-300 dark:hover:border-zinc-700'
+                    ? 'border-brand/50 bg-brand-muted '
+                    : 'border-line hover:border-line dark:hover:border-line'
                 }`}
               >
                 <div className="text-xs font-semibold text-ink-primary">{p.companyName}</div>
-                <div className="text-[10px] text-zinc-500 truncate mt-0.5">{p.tier}</div>
+                <div className="text-[10px] text-ink-secondary truncate mt-0.5">{p.tier}</div>
               </button>
             )
           })}
         </div>
 
         {/* Source & Transparency Banner */}
-        <div className="rounded-lg border border-line bg-zinc-50/70 dark:bg-zinc-950/40 p-3.5 space-y-2">
+        <div className="rounded-none border border-line bg-surface-elevated p-3.5 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold text-ink-primary">
@@ -457,8 +457,8 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <span
  className={`px-2 py-0.5 rounded-full text-[10px] font-mono border inline-flex items-center gap-1 ${
  pattern.patternStatus === 'reported_pattern'
-                    ? 'border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/30'
-                    : 'border-amber-500/30 text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30'
+                    ? 'border-status-success/50 text-status-success dark:text-status-success bg-status-success/15 '
+                    : 'border-status-warning/50 text-status-warning dark:text-status-warning bg-status-warning/15 '
                 }`}
               >
                 {pattern.patternStatus === 'reported_pattern' ? (
@@ -471,11 +471,11 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
                   </>
                 )}
               </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-blue-500/30 text-brand">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-brand/50 text-brand">
                 {simulationMode === 'verified_bank' ? 'Curated Bank Questions' : 'AI Simulation Mode'}
               </span>
             </div>
-            <span className="text-[10px] font-mono text-zinc-500">
+            <span className="text-[10px] font-mono text-ink-secondary">
  Pattern checked: {pattern.lastUpdated}
             </span>
           </div>
@@ -495,21 +495,21 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
         {/* Configurable Pattern Options */}
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-              <SlidersHorizontal className="w-3.5 h-3.5 text-zinc-500" />
+            <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+              <SlidersHorizontal className="w-3.5 h-3.5 text-ink-secondary" />
  Sections & Sectional Timers
             </div>
             <div className="space-y-1.5">
               {pattern.sections.map((s) => (
                 <div
  key={s.id}
- className="rounded-lg border border-line px-3 py-2 flex items-center justify-between text-xs"
+ className="rounded-none border border-line px-3 py-2 flex items-center justify-between text-xs"
                 >
                   <div>
                     <div className="font-medium text-ink-primary">{s.name}</div>
-                    {s.note && <div className="text-[10px] text-zinc-500">{s.note}</div>}
+                    {s.note && <div className="text-[10px] text-ink-secondary">{s.note}</div>}
                   </div>
-                  <div className="font-mono text-[10px] text-zinc-500 shrink-0 ml-2 tabular-nums">
+                  <div className="font-mono text-[10px] text-ink-secondary shrink-0 ml-2 tabular-nums">
                     {Math.max(2, Math.round(s.defaultQuestions * scaleMultiplier))} Qs ·{' '}
                     {Math.max(1, Math.round(s.defaultMinutes * scaleMultiplier))}m
                   </div>
@@ -518,8 +518,8 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             </div>
           </div>
 
-          <div className="rounded-lg border border-line bg-zinc-50/40 dark:bg-zinc-950/30 p-3.5 space-y-3">
-            <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          <div className="rounded-none border border-line bg-surface-elevated p-3.5 space-y-3">
+            <div className="text-xs font-semibold text-ink-primary">
  Exam Configuration
             </div>
 
@@ -530,10 +530,10 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
                   <button
  key={m}
  onClick={() => setScaleMultiplier(m)}
- className={`h-7 px-2.5 rounded-md font-mono text-[10px] border transition ${
+ className={`h-7 px-2.5 rounded-none font-mono text-[10px] border transition ${
  scaleMultiplier === m
-                        ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
-                        : 'border-line text-zinc-500'
+                        ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                        : 'border-line text-ink-secondary'
                     }`}
                   >
                     {m === 0.5 ? 'Quick' : m === 1 ? 'Standard' : 'Extended'}
@@ -567,7 +567,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <select
  value={simulationMode}
  onChange={(e) => setSimulationMode(e.target.value as 'verified_bank' | 'mixed_ai_simulation')}
- className="h-7 px-2 rounded-md border border-line bg-white dark:bg-zinc-950 text-[11px]"
+ className="h-7 px-2 rounded-none border border-line bg-white text-[11px]"
               >
                 <option value="verified_bank">Verified Curated Bank</option>
                 <option value="mixed_ai_simulation">AI Simulation Label</option>
@@ -576,7 +576,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
 
             <button
  onClick={startMock}
- className="w-full h-9 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center justify-center gap-1.5 transition"
+ className="w-full h-9 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center justify-center gap-1.5 transition"
             >
               <Play className="w-3.5 h-3.5" /> Start {pattern.companyName} Mock Exam
             </button>
@@ -586,21 +586,21 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
 
       {/* Latest Report */}
       {latestReport && (
-        <div className="rounded-xl border border-emerald-500/30 bg-emerald-50/30 dark:bg-emerald-950/15 p-5 space-y-3">
+        <div className="rounded-none border border-status-success/50 bg-status-success/15 p-5 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-semibold text-ink-primary flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                <CheckCircle2 className="w-4 h-4 text-status-success" />
                 {latestReport.examName} — Performance Report
               </h3>
-              <p className="text-[11px] text-zinc-500">
+              <p className="text-[11px] text-ink-secondary">
  Score {latestReport.rawScore}/{latestReport.maxScore} · {latestReport.accuracy}% accuracy ·{' '}
                 {fmtTime(latestReport.totalTimeSec)} used
               </p>
             </div>
             <button
  onClick={startMock}
- className="h-8 px-3 rounded-lg border border-line bg-white dark:bg-zinc-950 text-xs font-medium inline-flex items-center gap-1"
+ className="h-8 px-3 rounded-none border border-line bg-white text-xs font-medium inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Retake Mock
             </button>
@@ -609,7 +609,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             {latestReport.sections.map((s) => (
               <div
  key={s.sectionId}
- className="rounded-lg border border-line bg-surface-secondary p-3 space-y-1"
+ className="rounded-none border border-line bg-surface-secondary p-3 space-y-1"
               >
                 <div className="text-[11px] font-medium text-ink-primary truncate">
                   {s.name}
@@ -617,7 +617,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
                 <div className="text-base font-mono font-semibold tabular-nums text-brand">
                   {s.score}/{s.maxScore}
                 </div>
-                <div className="text-[10px] font-mono text-zinc-500">
+                <div className="text-[10px] font-mono text-ink-secondary">
                   {s.accuracy}% acc · {fmtTime(s.timeUsedSec)} / {fmtTime(s.timeLimitSec)}
                 </div>
               </div>
@@ -628,7 +628,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
 
       {/* Past Reports History */}
       {reports.length > 0 && (
-        <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-2.5">
+        <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-2.5">
           <h3 className="text-xs font-semibold text-ink-primary">
  Recent Mock Exam History ({reports.length})
           </h3>
@@ -636,17 +636,17 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             {reports.slice(0, 8).map((r) => (
               <div
  key={r.id}
- className="rounded-lg border border-line px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+ className="rounded-none border border-line px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div>
                   <span className="font-medium text-ink-primary">{r.examName}</span>
-                  <span className="ml-2 text-[10px] font-mono text-zinc-400">
+                  <span className="ml-2 text-[10px] font-mono text-ink-secondary">
                     {new Date(r.completedAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}
                   </span>
                 </div>
                 <div className="font-mono text-[11px] tabular-nums flex items-center gap-3">
-                  <span className="text-zinc-500">{fmtTime(r.totalTimeSec)}</span>
-                  <span className={r.accuracy >= 70 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}>
+                  <span className="text-ink-secondary">{fmtTime(r.totalTimeSec)}</span>
+                  <span className={r.accuracy >= 70 ? 'text-status-success dark:text-status-success' : 'text-status-warning dark:text-status-warning'}>
                     {r.rawScore}/{r.maxScore} ({r.accuracy}%)
                   </span>
                 </div>

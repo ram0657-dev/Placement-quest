@@ -34,17 +34,17 @@ const CAT_LABELS: Record<string, string> = {
 }
 
 const MASTERY_STYLES: Record<MasteryLevel, string> = {
- Unassessed: 'text-zinc-500 border-line bg-zinc-50 dark:bg-zinc-950/40',
-  'Needs Work': 'text-rose-600 dark:text-rose-400 border-rose-500/30 bg-rose-50 dark:bg-rose-950/30',
- Developing: 'text-amber-600 dark:text-amber-400 border-amber-500/30 bg-amber-50 dark:bg-amber-950/30',
- Proficient: 'text-brand border-blue-500/30 bg-blue-50 dark:bg-blue-950/30',
- Mastered: 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30',
+ Unassessed: 'text-ink-secondary border-line bg-surface-elevated ',
+  'Needs Work': 'text-status-error dark:text-status-error border-status-error/50 bg-status-error/15 ',
+ Developing: 'text-status-warning dark:text-status-warning border-status-warning/50 bg-status-warning/15 ',
+ Proficient: 'text-brand border-brand/50 bg-brand-muted ',
+ Mastered: 'text-status-success dark:text-status-success border-status-success/50 bg-status-success/15 ',
 }
 
 const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string }> = {
  rushed: {
  label: 'Rushed (<10s)',
- color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border-amber-500/30',
+ color: 'text-status-warning dark:text-status-warning bg-status-warning/15  border-status-warning/50',
  tip: 'Slow down on the first read — spot constraints before picking.',
   },
  time_pressure: {
@@ -54,12 +54,12 @@ const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string 
   },
  concept_gap: {
  label: 'Concept Gap',
- color: 'text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border-rose-500/30',
+ color: 'text-status-error dark:text-status-error bg-status-error/15  border-status-error/50',
  tip: 'Review the step-by-step derivation and drill this topic again.',
   },
  careless: {
  label: 'Trap / Slip',
- color: 'text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/30 border-purple-500/30',
+ color: 'text-brand dark:text-brand bg-brand-muted  border-brand/50',
  tip: 'Watch for units, negation words ("NOT", "EXCEPT"), and distractors.',
   },
 }
@@ -163,23 +163,23 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
   }, [filterCat, filterErr, stats.wrong])
 
  return (
-    <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-5">
+    <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-5">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-ink-primary flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-500" />
+            <AlertTriangle className="w-4 h-4 text-status-error" />
  Error Track Analysis
           </h3>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-ink-secondary mt-0.5">
  Deep diagnostic view across error patterns, solve speed, phase accuracy & weak topics feeding your next AI set.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-500">
-          <span className="px-2 py-1 rounded-md border border-line bg-zinc-50 dark:bg-zinc-950 inline-flex items-center gap-1">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-ink-secondary">
+          <span className="px-2 py-1 rounded-none border border-line bg-surface-elevated inline-flex items-center gap-1">
             <Clock className="w-3 h-3" /> {stats.avgSec}s avg
           </span>
-          <span className="px-2 py-1 rounded-md border border-line bg-zinc-50 dark:bg-zinc-950 inline-flex items-center gap-1">
+          <span className="px-2 py-1 rounded-none border border-line bg-surface-elevated inline-flex items-center gap-1">
             <Target className="w-3 h-3" /> {stats.wrongCount}/{stats.total} missed
           </span>
         </div>
@@ -187,23 +187,23 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
 
       {/* High-level KPI Summary Row */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-        <div className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-3">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">Accuracy Rate</div>
+        <div className="rounded-none border border-line bg-surface-elevated p-3">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary">Accuracy Rate</div>
           <div className={`text-xl font-semibold font-mono tabular-nums mt-0.5 ${
- stats.accuracy >= 70 ? 'text-emerald-600 dark:text-emerald-400' : stats.accuracy >= 45 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400'
+ stats.accuracy >= 70 ? 'text-status-success dark:text-status-success' : stats.accuracy >= 45 ? 'text-status-warning dark:text-status-warning' : 'text-status-error dark:text-status-error'
           }`}>
             {stats.accuracy}%
           </div>
-          <div className="text-[10px] text-zinc-500 mt-0.5">{stats.rightCount} correct · {stats.wrongCount} missed</div>
+          <div className="text-[10px] text-ink-secondary mt-0.5">{stats.rightCount} correct · {stats.wrongCount} missed</div>
         </div>
-        <div className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-3">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 inline-flex items-center gap-1">
+        <div className="rounded-none border border-line bg-surface-elevated p-3">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary inline-flex items-center gap-1">
             <Gauge className="w-3 h-3" /> Speed Split
           </div>
           <div className="text-sm font-semibold font-mono tabular-nums mt-1 text-ink-primary">
-            <span className="text-rose-500">{stats.avgWrongSec}s</span> wrong · <span className="text-emerald-500">{stats.avgRightSec}s</span> right
+            <span className="text-status-error">{stats.avgWrongSec}s</span> wrong · <span className="text-status-success">{stats.avgRightSec}s</span> right
           </div>
-          <div className="text-[10px] text-zinc-500 mt-1">
+          <div className="text-[10px] text-ink-secondary mt-1">
             {stats.wrongCount === 0
               ? 'No wrong attempts yet'
               : stats.avgWrongSec < 12
@@ -213,27 +213,27 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
               : 'Balanced pacing across attempts'}
           </div>
         </div>
-        <div className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-3">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 inline-flex items-center gap-1">
+        <div className="rounded-none border border-line bg-surface-elevated p-3">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary inline-flex items-center gap-1">
             <TrendingDown className="w-3 h-3" /> Primary Leak
           </div>
           <div className="text-sm font-semibold mt-1 text-ink-primary">
             {stats.topError ? ERROR_META[stats.topError.type].label : 'None yet'}
           </div>
-          <div className="text-[10px] text-zinc-500 mt-1">
+          <div className="text-[10px] text-ink-secondary mt-1">
             {stats.topError
               ? `${stats.topError.count} of ${stats.wrongCount} errors (${Math.round((stats.topError.count / Math.max(1, stats.wrongCount)) * 100)}%)`
               : 'Keep practicing cleanly'}
           </div>
         </div>
-        <div className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-3">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 inline-flex items-center gap-1">
+        <div className="rounded-none border border-line bg-surface-elevated p-3">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary inline-flex items-center gap-1">
             <BarChart3 className="w-3 h-3" /> Logged Sample
           </div>
           <div className="text-xl font-semibold font-mono tabular-nums mt-0.5 text-ink-primary">
             {stats.total}
           </div>
-          <div className="text-[10px] text-zinc-500 mt-0.5">Recent attempts tracked</div>
+          <div className="text-[10px] text-ink-secondary mt-0.5">Recent attempts tracked</div>
         </div>
       </div>
 
@@ -247,18 +247,18 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
             <button
  key={key}
  onClick={() => setFilterErr((cur) => (cur === key ? 'all' : key))}
- className={`text-left rounded-lg border p-3 transition ${
+ className={`text-left rounded-none border p-3 transition ${
  filterErr === key
                   ? meta.color
-                  : 'border-line bg-zinc-50/50 dark:bg-zinc-950/40 hover:border-zinc-300 dark:hover:border-zinc-700'
+                  : 'border-line bg-surface-elevated  hover:border-line dark:hover:border-line'
               }`}
             >
-              <div className="flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+              <div className="flex items-center justify-between gap-1 text-[10px] font-mono uppercase tracking-wider text-ink-secondary">
                 <span>{meta.label}</span>
                 <span className="tabular-nums">{share}%</span>
               </div>
               <div className="text-lg font-semibold font-mono tabular-nums mt-0.5">{count}</div>
-              <div className="text-[10px] text-zinc-500 mt-1 line-clamp-2">{meta.tip}</div>
+              <div className="text-[10px] text-ink-secondary mt-1 line-clamp-2">{meta.tip}</div>
             </button>
           )
         })}
@@ -267,8 +267,8 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
       {/* Phase & Category Error Breakdown */}
       {stats.total > 0 && (
         <div className="grid md:grid-cols-2 gap-4 pt-1">
-          <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/40 dark:bg-zinc-950/30 p-3.5 space-y-2.5">
-            <div className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
+          <div className="rounded-none border border-line dark:border-line bg-surface-elevated p-3.5 space-y-2.5">
+            <div className="text-[11px] font-semibold text-ink-primary">
  Error Rate by Phase
             </div>
             <div className="space-y-2">
@@ -279,13 +279,13 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <div key={lvl} className="space-y-1">
                     <div className="flex justify-between text-[11px] font-mono tabular-nums">
                       <span className="text-ink-primary">{PHASE_LABELS[lvl]}</span>
-                      <span className={p.total === 0 ? 'text-zinc-400' : errPct > 30 ? 'text-rose-500' : 'text-emerald-500'}>
+                      <span className={p.total === 0 ? 'text-ink-secondary' : errPct > 30 ? 'text-status-error' : 'text-status-success'}>
                         {p.total === 0 ? 'No attempts' : `${p.wrong}/${p.total} err (${errPct}%)`}
                       </span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-zinc-200/70 overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-surface-elevated overflow-hidden">
                       <div
- className={`h-full rounded-full ${errPct > 30 ? 'bg-rose-500' : errPct > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+ className={`h-full rounded-full ${errPct > 30 ? 'bg-status-error/15' : errPct > 0 ? 'bg-status-warning/15' : 'bg-status-success/15'}`}
  style={{ width: `${p.total === 0 ? 0 : errPct}%` }}
                       />
                     </div>
@@ -295,8 +295,8 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
             </div>
           </div>
 
-          <div className="rounded-lg border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/40 dark:bg-zinc-950/30 p-3.5 space-y-2.5">
-            <div className="text-[11px] font-semibold text-zinc-800 dark:text-zinc-200">
+          <div className="rounded-none border border-line dark:border-line bg-surface-elevated p-3.5 space-y-2.5">
+            <div className="text-[11px] font-semibold text-ink-primary">
  Error Rate by Category
             </div>
             <div className="space-y-2">
@@ -304,13 +304,13 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                 <div key={row.cat} className="space-y-1">
                   <div className="flex justify-between text-[11px] font-mono tabular-nums">
                     <span className="text-ink-primary">{row.label}</span>
-                    <span className={row.errRate > 40 ? 'text-rose-500' : row.errRate > 0 ? 'text-amber-500' : 'text-emerald-500'}>
+                    <span className={row.errRate > 40 ? 'text-status-error' : row.errRate > 0 ? 'text-status-warning' : 'text-status-success'}>
                       {row.wrong}/{row.total} err ({row.errRate}%)
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-zinc-200/70 overflow-hidden">
+                  <div className="h-1.5 rounded-full bg-surface-elevated overflow-hidden">
                     <div
- className={`h-full rounded-full ${row.errRate > 40 ? 'bg-rose-500' : row.errRate > 0 ? 'bg-amber-500' : 'bg-emerald-500'}`}
+ className={`h-full rounded-full ${row.errRate > 40 ? 'bg-status-error/15' : row.errRate > 0 ? 'bg-status-warning/15' : 'bg-status-success/15'}`}
  style={{ width: `${row.errRate}%` }}
                     />
                   </div>
@@ -325,17 +325,17 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
       {stats.weakTags.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium text-ink-primary flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-amber-500" /> Top Weak Topics (AI Priority Queue)
+            <Zap className="w-3.5 h-3.5 text-status-warning" /> Top Weak Topics (AI Priority Queue)
           </div>
           <div className="flex flex-wrap gap-2">
             {stats.weakTags.map((t) => (
               <button
  key={t.tag}
  onClick={() => onPracticeWeak(t.category)}
- className="px-2.5 py-1.5 rounded-lg border border-line hover:border-blue-500/50 bg-zinc-50 dark:bg-zinc-950 text-xs flex items-center gap-2 transition"
+ className="px-2.5 py-1.5 rounded-none border border-line hover:border-brand/50 bg-surface-elevated text-xs flex items-center gap-2 transition"
               >
-                <span className="font-medium text-zinc-800 dark:text-zinc-200">{t.tag}</span>
-                <span className="font-mono text-[10px] text-rose-500">{t.wrong}/{t.total} ({t.errRate}%)</span>
+                <span className="font-medium text-ink-primary">{t.tag}</span>
+                <span className="font-mono text-[10px] text-status-error">{t.wrong}/{t.total} ({t.errRate}%)</span>
               </button>
             ))}
           </div>
@@ -347,8 +347,8 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
         <div className="space-y-4 pt-2 border-t border-line">
           {/* Insufficient evidence notice */}
           {adaptiveSummary.insufficientEvidenceCount > 0 && (
-            <div className="rounded-lg border border-line bg-zinc-50/70 dark:bg-zinc-950/50 px-3 py-2 text-[11px] text-ink-secondary">
-              <span className="font-semibold text-zinc-800 dark:text-zinc-200">
+            <div className="rounded-none border border-line bg-surface-elevated px-3 py-2 text-[11px] text-ink-secondary">
+              <span className="font-semibold text-ink-primary">
                 {adaptiveSummary.insufficientEvidenceCount} wrong attempt{adaptiveSummary.insufficientEvidenceCount === 1 ? '' : 's'}
               </span>{' '}
  left unclassified — insufficient timing or repeat-mistake evidence yet to assign a reliable root cause.
@@ -357,13 +357,13 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
 
           {/* Difficulty Recommendation & Daily Plan */}
           <div className="grid md:grid-cols-2 gap-3.5">
-            <div className="rounded-lg border border-blue-500/25 bg-blue-50/40 dark:bg-blue-950/20 p-3.5 space-y-2">
+            <div className="rounded-none border border-brand/50 bg-brand-muted p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-ink-primary inline-flex items-center gap-1.5">
-                  <Compass className="w-3.5 h-3.5 text-blue-500" />
+                  <Compass className="w-3.5 h-3.5 text-brand" />
  Recommended Difficulty
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-blue-500/30 text-blue-700 dark:text-blue-300 bg-white/70 dark:bg-zinc-950/70 capitalize">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-brand/50 text-brand dark:text-brand bg-white/70 capitalize">
                   {adaptiveSummary.recommendation.confidence} confidence
                 </span>
               </div>
@@ -372,7 +372,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   {PHASE_LABELS[adaptiveSummary.recommendation.recommended]}
                 </span>
                 {adaptiveSummary.recommendation.sampleSize > 0 && (
-                  <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                  <span className="text-[10px] font-mono text-ink-secondary tabular-nums">
                     {adaptiveSummary.recommendation.recentAccuracy}% acc · {adaptiveSummary.recommendation.avgSec}s avg (n={adaptiveSummary.recommendation.sampleSize})
                   </span>
                 )}
@@ -382,13 +382,13 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
               </p>
             </div>
 
-            <div className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-3.5 space-y-2">
+            <div className="rounded-none border border-line bg-surface-elevated p-3.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-semibold text-ink-primary inline-flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-indigo-500" />
+                  <Layers className="w-3.5 h-3.5 text-brand" />
  Personalized Daily Distribution
                 </span>
-                <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
+                <span className="text-[10px] font-mono text-ink-secondary tabular-nums">
                   {adaptiveSummary.dailyDistribution.reduce((s, d) => s + d.count, 0)} Qs/day
                 </span>
               </div>
@@ -397,15 +397,15 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <button
  key={slot.category}
  onClick={() => onPracticeWeak(slot.category)}
- className="text-left rounded-md border border-line bg-white dark:bg-zinc-950 px-2 py-1.5 hover:border-blue-500/40 transition"
+ className="text-left rounded-none border border-line bg-white px-2 py-1.5 hover:border-brand/50 transition"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-medium text-zinc-800 dark:text-zinc-200">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-ink-primary">
                       <span>{CAT_LABELS[slot.category] || slot.category}</span>
                       <span className="font-mono text-[10px] text-brand tabular-nums">
                         {slot.count} ({slot.sharePct}%)
                       </span>
                     </div>
-                    <div className="text-[9px] text-zinc-500 truncate mt-0.5">{slot.focusReason}</div>
+                    <div className="text-[9px] text-ink-secondary truncate mt-0.5">{slot.focusReason}</div>
                   </button>
                 ))}
               </div>
@@ -415,7 +415,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
           {/* Topic-Wise Mastery Scores */}
           {adaptiveSummary.topicMastery.length > 0 && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+              <div className="text-xs font-semibold text-ink-primary">
  Topic-Wise Mastery Scores
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -423,7 +423,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <button
  key={tm.tag}
  onClick={() => onPracticeWeak(tm.category)}
- className="text-left rounded-lg border border-line bg-zinc-50/40 dark:bg-zinc-950/40 p-2.5 space-y-1.5 hover:border-blue-500/40 transition"
+ className="text-left rounded-none border border-line bg-surface-elevated p-2.5 space-y-1.5 hover:border-brand/50 transition"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <span className="text-[11px] font-medium text-ink-primary line-clamp-1">
@@ -433,26 +433,26 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                         {tm.level}
                       </span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-zinc-200/70 overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-surface-elevated overflow-hidden">
                       <div
  className={`h-full rounded-full ${
  tm.masteryScore >= 85
-                            ? 'bg-emerald-500'
+                            ? 'bg-status-success/15'
                             : tm.masteryScore >= 70
-                            ? 'bg-blue-500'
+                            ? 'bg-brand'
                             : tm.masteryScore >= 45
-                            ? 'bg-amber-500'
-                            : 'bg-rose-500'
+                            ? 'bg-status-warning/15'
+                            : 'bg-status-error/15'
                         }`}
  style={{ width: `${tm.masteryScore}%` }}
                       />
                     </div>
-                    <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500 tabular-nums">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-ink-secondary tabular-nums">
                       <span>{tm.masteryScore}/100 · {tm.accuracy}% ({tm.correct}/{tm.attempts})</span>
                       <span>{tm.avgSec}s</span>
                     </div>
                     {tm.recurringMistake && (
-                      <div className="text-[9px] font-mono text-rose-600 dark:text-rose-400">
+                      <div className="text-[9px] font-mono text-status-error dark:text-status-error">
  Recurring: {tm.recurringMistake}
                       </div>
                     )}
@@ -466,31 +466,31 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
           {adaptiveSummary.reviewQueue.length > 0 && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200 inline-flex items-center gap-1.5">
-                  <RefreshCw className="w-3.5 h-3.5 text-emerald-500" />
+                <div className="text-xs font-semibold text-ink-primary inline-flex items-center gap-1.5">
+                  <RefreshCw className="w-3.5 h-3.5 text-status-success" />
  Spaced Repetition Queue ({adaptiveSummary.dueReviewCount} due now)
                 </div>
-                <span className="text-[10px] font-mono text-zinc-500">1d → 3d → 7d → 14d → 30d</span>
+                <span className="text-[10px] font-mono text-ink-secondary">1d → 3d → 7d → 14d → 30d</span>
               </div>
               <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                 {adaptiveSummary.reviewQueue.slice(0, 6).map((item) => (
                   <div
  key={item.questionId}
- className="rounded-lg border border-line bg-zinc-50/40 dark:bg-zinc-950/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2"
+ className="rounded-none border border-line bg-surface-elevated px-3 py-2 flex flex-wrap items-center justify-between gap-2"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 text-[10px] font-mono">
                         <span className="text-brand font-semibold">{item.tag}</span>
-                        <span className="text-zinc-400">· P{item.difficulty}</span>
-                        <span className="text-zinc-400">· {item.wrongCount} miss{item.wrongCount === 1 ? '' : 'es'}</span>
+                        <span className="text-ink-secondary">· P{item.difficulty}</span>
+                        <span className="text-ink-secondary">· {item.wrongCount} miss{item.wrongCount === 1 ? '' : 'es'}</span>
                       </div>
-                      <p className="text-[11px] text-zinc-800 dark:text-zinc-200 truncate mt-0.5">{item.prompt}</p>
+                      <p className="text-[11px] text-ink-primary truncate mt-0.5">{item.prompt}</p>
                     </div>
                     <span
  className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-mono ${
  item.isDue
-                          ? 'text-rose-600 dark:text-rose-400 border-rose-500/30 bg-rose-50 dark:bg-rose-950/30'
-                          : 'text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30'
+                          ? 'text-status-error dark:text-status-error border-status-error/50 bg-status-error/15 '
+                          : 'text-status-success dark:text-status-success border-status-success/50 bg-status-success/15 '
                       }`}
                     >
                       {item.statusLabel}
@@ -506,7 +506,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
       {/* Wrong-answer review log */}
       <div className="space-y-3 pt-2 border-t border-line">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          <div className="text-xs font-semibold text-ink-primary">
  Detailed Explanations ({filteredWrong.length})
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -516,8 +516,8 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
  onClick={() => setFilterCat(c)}
  className={`h-6 px-2 rounded text-[10px] font-medium capitalize border transition ${
  filterCat === c
-                    ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
-                    : 'border-line text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+                    ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                    : 'border-line text-ink-secondary hover:text-ink-primary dark:hover:text-ink-primary'
                 }`}
               >
                 {c === 'core' ? 'Core CS' : c}
@@ -529,7 +529,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
         {loading ? (
           <div role="status" aria-live="polite" aria-label="Loading attempt history" className="space-y-2.5">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="rounded-lg border border-line p-4 space-y-2.5">
+              <div key={i} className="rounded-none border border-line p-4 space-y-2.5">
                 <div className="flex justify-between gap-4">
                   <div className="skeleton h-3.5 w-32" />
                   <div className="skeleton h-3.5 w-24" />
@@ -543,7 +543,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
             ))}
           </div>
         ) : filteredWrong.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line py-8 px-4 text-center space-y-2.5">
+          <div className="rounded-none border border-dashed border-line py-8 px-4 text-center space-y-2.5">
             <p className="text-xs text-ink-secondary">
               {stats.total === 0
                 ? 'No practice history yet. Complete a few questions in the Practice Arena to unlock Error Track Analysis, mastery scores, and spaced repetition.'
@@ -553,7 +553,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
               <button
  type="button"
  onClick={() => onPracticeWeak('mixed')}
- className="min-h-[38px] px-4 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium transition"
+ className="min-h-[38px] px-4 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium transition"
               >
  Start First Practice Set →
               </button>
@@ -567,19 +567,19 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
  const targetSec = PHASE_TARGET_SEC[a.difficulty] || 60
  const paceCls =
  secs < 12
-                  ? 'text-amber-600 dark:text-amber-400'
+                  ? 'text-status-warning dark:text-status-warning'
                   : secs > targetSec
-                  ? 'text-rose-500'
-                  : 'text-zinc-400'
+                  ? 'text-status-error'
+                  : 'text-ink-secondary'
  return (
                 <div
  key={a.id}
- className="rounded-lg border border-line bg-zinc-50/50 dark:bg-zinc-950/40 p-4 space-y-2.5"
+ className="rounded-none border border-line bg-surface-elevated p-4 space-y-2.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-brand font-semibold">{a.tag}</span>
-                      <span className="px-1.5 py-0.5 rounded border border-line text-zinc-500">
+                      <span className="px-1.5 py-0.5 rounded border border-line text-ink-secondary">
                         {PHASE_LABELS[a.difficulty] || `P${a.difficulty}`}
                       </span>
                       {errMeta && (
@@ -594,23 +594,23 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <p className="text-xs font-medium text-ink-primary leading-relaxed">{a.prompt}</p>
 
                   <div className="grid sm:grid-cols-2 gap-2 text-[11px]">
-                    <div className="rounded-md border border-rose-500/30 bg-rose-50/70 dark:bg-rose-950/20 px-2.5 py-1.5 text-rose-700 dark:text-rose-300">
+                    <div className="rounded-none border border-status-error/50 bg-status-error/15 px-2.5 py-1.5 text-status-error dark:text-status-error">
                       <span className="font-semibold">Your answer: </span>
                       {a.options?.[a.selected_index] ?? '—'}
                     </div>
-                    <div className="rounded-md border border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/20 px-2.5 py-1.5 text-emerald-700 dark:text-emerald-300">
+                    <div className="rounded-none border border-status-success/50 bg-status-success/15 px-2.5 py-1.5 text-status-success dark:text-status-success">
                       <span className="font-semibold">Correct: </span>
                       {a.options?.[a.answer_index] ?? '—'}
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-ink-secondary leading-relaxed pt-1.5 border-t border-zinc-200/60 dark:border-zinc-800/60 space-y-1">
+                  <div className="text-[11px] text-ink-secondary leading-relaxed pt-1.5 border-t border-line dark:border-line space-y-1">
                     <div>
                       <span className="font-semibold text-ink-primary">Why: </span>
                       {a.explanation}
                     </div>
                     {errMeta && (
-                      <div className="text-[10px] text-zinc-500">
+                      <div className="text-[10px] text-ink-secondary">
                         <span className="font-semibold text-ink-primary">Actionable Fix: </span>
                         {errMeta.tip}
                       </div>

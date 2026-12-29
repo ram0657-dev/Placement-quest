@@ -1668,14 +1668,14 @@ export default function App() {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="rounded-xl border border-line p-4 space-y-2.5">
+              <div key={i} className="rounded-none border border-line p-4 space-y-2.5">
                 <div className="skeleton h-3 w-20" />
                 <div className="skeleton h-7 w-16" />
                 <div className="skeleton h-2 w-full" />
               </div>
             ))}
           </div>
-          <div className="rounded-xl border border-line p-5 space-y-3">
+          <div className="rounded-none border border-line p-5 space-y-3">
             <div className="skeleton h-4 w-36" />
             <div className="skeleton h-24 w-full" />
           </div>
@@ -1726,7 +1726,7 @@ export default function App() {
     <div className="min-h-screen flex bg-[#fafafa] dark:bg-surface-bg overflow-x-clip">
       <a
  href="#main-content"
- className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-brand focus:text-white focus:text-xs focus:font-medium"
+ className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-none focus:bg-brand focus:text-white focus:text-xs focus:font-medium"
       >
  Skip to main content
       </a>
@@ -1750,14 +1750,14 @@ export default function App() {
 
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar — responsive & overflow-safe from 320px to 1440px */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-zinc-200 dark:border-line bg-[#fafafa]/90 dark:bg-surface-bg/85 backdrop-blur-xl flex items-center justify-between gap-2 sm:gap-4">
+        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-line dark:border-line bg-[#fafafa]/90 dark:bg-surface-bg/85 flex items-center justify-between gap-2 sm:gap-4">
           <div className="min-w-0 flex items-center gap-2">
             <button
  type="button"
  onClick={() => setMobileNavOpen(true)}
  aria-label="Open navigation menu"
  aria-expanded={mobileNavOpen}
- className="lg:hidden min-h-[38px] min-w-[38px] rounded-md border border-line bg-surface-secondary inline-flex items-center justify-center text-zinc-700 dark:text-zinc-200 shrink-0"
+ className="lg:hidden min-h-[38px] min-w-[38px] rounded-none border border-line bg-surface-secondary inline-flex items-center justify-center text-ink-secondary shrink-0"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -1776,24 +1776,24 @@ export default function App() {
  type="button"
  onClick={() => syncLiveData()}
  aria-label="Sync live placement data"
- className="min-h-[36px] lg:min-h-0 h-7 px-2 sm:px-2.5 rounded-md border border-line bg-surface-secondary hover:bg-zinc-50 dark:hover:bg-surface-elevated text-[11px] font-mono text-ink-primary inline-flex items-center gap-1.5"
+ className="min-h-[36px] lg:min-h-0 h-7 px-2 sm:px-2.5 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-[11px] font-mono text-ink-primary inline-flex items-center gap-1.5"
  title="Sync live placement data"
             >
-              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-blue-500' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
               <span className="hidden xl:inline">{lastSyncedAt}</span>
             </button>
             <div
- className="hidden sm:inline-flex h-7 px-2.5 rounded-md border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary items-center gap-1.5 tabular-nums"
+ className="hidden sm:inline-flex h-7 px-2.5 rounded-none border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary items-center gap-1.5 tabular-nums"
  title={`${daysLeft} days until target drive`}
             >
               <Calendar className="w-3 h-3 text-ink-secondary" aria-hidden="true" />
               {daysLeft} d left
             </div>
             <div
- className="h-7 px-2 sm:px-2.5 rounded-md border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary inline-flex items-center gap-1 tabular-nums"
+ className="h-7 px-2 sm:px-2.5 rounded-none border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary inline-flex items-center gap-1 tabular-nums"
  title={`${ws.streak} day streak`}
             >
-              <Flame className="w-3 h-3 text-amber-500" aria-hidden="true" />
+              <Flame className="w-3 h-3 text-status-warning" aria-hidden="true" />
               <span>{ws.streak}d</span>
               <span className="hidden sm:inline">streak</span>
             </div>
@@ -1802,9 +1802,9 @@ export default function App() {
  onClick={() => updateWs((p) => ({ ...p, sound: !p.sound }))}
  aria-label={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
  title={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
- className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 h-7 w-7 rounded-md border border-line bg-surface-secondary hover:bg-zinc-50 dark:hover:bg-surface-elevated inline-flex items-center justify-center text-ink-primary"
+ className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 h-7 w-7 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated inline-flex items-center justify-center text-ink-primary"
             >
-              {ws.sound ? <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5 text-zinc-500" aria-hidden="true" />}
+              {ws.sound ? <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />}
             </button>
           </div>
         </header>
@@ -1826,14 +1826,14 @@ export default function App() {
                   <button
  type="button"
  onClick={() => (ws.missedIds.length > 0 ? startTrack('missed') : notify('No missed questions yet'))}
- className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-lg border border-line bg-surface-secondary hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium text-zinc-800 dark:text-zinc-200 tabular-nums"
+ className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary tabular-nums"
                   >
  Retry Missed ({ws.missedIds.length})
                   </button>
                   <button
  type="button"
  onClick={startTimedTest}
- className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
+ className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
                   >
  Start 15-Q Timed Test
                   </button>
@@ -1842,7 +1842,7 @@ export default function App() {
 
               {/* 4 KPI cards matching v1 */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-                <div className="rounded-xl border border-line bg-surface-secondary p-3.5 sm:p-4">
+                <div className="rounded-none border border-line bg-surface-secondary p-3.5 sm:p-4">
                   <div className="text-[11px] font-medium text-ink-secondary">Today&apos;s Target</div>
                   <div className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-primary mt-1 tabular-nums">
                     {todaySolved} / {ws.dailyGoal}
@@ -1854,21 +1854,21 @@ export default function App() {
                     />
                   </div>
                 </div>
-                <div className="rounded-xl border border-line bg-surface-secondary p-3.5 sm:p-4">
+                <div className="rounded-none border border-line bg-surface-secondary p-3.5 sm:p-4">
                   <div className="text-[11px] font-medium text-ink-secondary">Aptitude Accuracy</div>
                   <div className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-primary mt-1 tabular-nums">
                     {accuracy}%
                   </div>
                   <div className="text-[11px] text-ink-secondary mt-1.5 font-mono">W1: 45% · W4: 70%</div>
                 </div>
-                <div className="rounded-xl border border-line bg-surface-secondary p-3.5 sm:p-4">
+                <div className="rounded-none border border-line bg-surface-secondary p-3.5 sm:p-4">
                   <div className="text-[11px] font-medium text-ink-secondary">Best Combo</div>
                   <div className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-primary mt-1 tabular-nums">
                     {ws.bestCombo}x
                   </div>
                   <div className="text-[11px] text-ink-secondary mt-1.5">Consecutive correct</div>
                 </div>
-                <div className="rounded-xl border border-line bg-surface-secondary p-3.5 sm:p-4">
+                <div className="rounded-none border border-line bg-surface-secondary p-3.5 sm:p-4">
                   <div className="text-[11px] font-medium text-ink-secondary">Math Sprint Record</div>
                   <div className="text-xl sm:text-2xl font-semibold tracking-tight text-ink-primary mt-1 tabular-nums">
                     {ws.sprintBest}
@@ -1878,14 +1878,14 @@ export default function App() {
               </div>
 
               {/* Immediately Visible Recommended Actions / Empty-State Onboarding */}
-              <div className="rounded-xl border border-blue-500/25 bg-blue-50/40 dark:bg-blue-950/20 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="rounded-none border border-brand/50 bg-brand-muted p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div className="space-y-1 min-w-0">
                   <div className="text-xs font-semibold text-ink-primary">
                     {ws.totalAns === 0
                       ? 'Welcome! Start with a quick baseline to personalize your plan'
                       : `Recommended Next Step · P${adaptiveSummary.recommendation.recommended}`}
                   </div>
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                  <p className="text-xs text-ink-secondary dark:text-ink-secondary leading-relaxed">
                     {ws.totalAns === 0
                       ? 'No practice history yet. Answer 5–10 questions to unlock Error Track Analysis, mastery scores, and spaced repetition.'
                       : adaptiveSummary.recommendation.reason}
@@ -1896,7 +1896,7 @@ export default function App() {
                     <button
  type="button"
  onClick={() => startTrack('missed')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-rose-500/30 bg-white dark:bg-zinc-950 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-status-error/50 bg-white text-xs font-medium text-status-error dark:text-status-error hover:bg-status-error/15 dark:hover:bg-rose-950/30 transition"
                     >
  Review {adaptiveSummary.dueReviewCount} Due
                     </button>
@@ -1904,21 +1904,21 @@ export default function App() {
                   <button
  type="button"
  onClick={() => setActiveView('mock_exam')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-line bg-white dark:bg-zinc-950 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-blue-500/40 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-white text-xs font-medium text-ink-primary hover:border-brand/50 transition"
                   >
  Company Mocks
                   </button>
                   <button
  type="button"
  onClick={() => setActiveView('coding')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg border border-line bg-white dark:bg-zinc-950 text-xs font-medium text-zinc-800 dark:text-zinc-200 hover:border-blue-500/40 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-white text-xs font-medium text-ink-primary hover:border-brand/50 transition"
                   >
  Coding Arena
                   </button>
                   <button
  type="button"
  onClick={() => setActiveView('planner')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium transition"
                   >
  Study Planner
                   </button>
@@ -1926,11 +1926,11 @@ export default function App() {
               </div>
 
               {/* 28-Day Activity */}
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-3.5">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-3.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                   <div>
                     <h3 className="text-sm font-semibold text-ink-primary">28-Day Activity</h3>
-                    <p className="text-xs text-zinc-500">Every solved question or logged drill darkens the cell.</p>
+                    <p className="text-xs text-ink-secondary">Every solved question or logged drill darkens the cell.</p>
                   </div>
                 </div>
                 <div className="grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-2">
@@ -1939,15 +1939,15 @@ export default function App() {
  d.val === 0
                         ? 'bg-surface-elevated'
                         : d.val < 3
-                        ? 'bg-blue-200 dark:bg-blue-900/60'
+                        ? 'bg-blue-200 '
                         : d.val < 8
-                        ? 'bg-blue-400 dark:bg-blue-700'
+                        ? 'bg-brand dark:bg-brand'
                         : 'bg-brand'
  return (
                       <div
  key={d.key}
  title={`${d.key}: ${d.val} activities`}
- className={`aspect-square rounded-md ${bg} border border-zinc-200/40 dark:border-zinc-700/30`}
+ className={`aspect-square rounded-none ${bg} border border-line dark:border-line`}
                       />
                     )
                   })}
@@ -1956,7 +1956,7 @@ export default function App() {
 
               {/* 6 Practice Tracks */}
               <div className="space-y-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">
  Practice Tracks
                 </div>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -1966,21 +1966,21 @@ export default function App() {
                       <button
  key={t.id}
  onClick={() => startTrack(t.id)}
- className="text-left rounded-xl border border-line bg-surface-secondary hover:border-blue-500/40 p-5 flex flex-col justify-between gap-4 transition group"
+ className="text-left rounded-none border border-line bg-surface-secondary hover:border-brand/50 p-5 flex flex-col justify-between gap-4 transition group"
                       >
                         <div className="space-y-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-brand flex items-center justify-center">
+                          <div className="w-8 h-8 rounded-none bg-brand-muted text-brand flex items-center justify-center">
                             <Icon className="w-4 h-4" strokeWidth={1.8} />
                           </div>
                           <div>
                             <h3 className="text-sm font-semibold text-ink-primary">
                               {t.title}
                             </h3>
-                            <p className="text-xs text-zinc-500 mt-1 leading-relaxed">{t.desc}</p>
+                            <p className="text-xs text-ink-secondary mt-1 leading-relaxed">{t.desc}</p>
                           </div>
                         </div>
                         <div className="flex items-center justify-between text-xs pt-2 border-t border-line">
-                          <span className="font-mono text-zinc-400 tabular-nums">
+                          <span className="font-mono text-ink-secondary tabular-nums">
                             {trackCounts[t.id] || 0} questions
                           </span>
                           <span className="font-medium text-brand group-hover:translate-x-0.5 transition">
@@ -1995,7 +1995,7 @@ export default function App() {
 
               {/* Daily Objectives */}
               <div className="space-y-3">
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">
  Daily Objectives
                 </div>
                 <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -2004,11 +2004,11 @@ export default function App() {
  return (
                       <div
  key={obj.id}
- className="rounded-xl border border-line bg-surface-secondary p-4 flex flex-col justify-between gap-3"
+ className="rounded-none border border-line bg-surface-secondary p-4 flex flex-col justify-between gap-3"
                       >
                         <div>
                           <div className="flex items-center justify-between text-xs mb-1">
-                            <span className="font-mono text-zinc-400 tabular-nums">{obj.progress}</span>
+                            <span className="font-mono text-ink-secondary tabular-nums">{obj.progress}</span>
                             <span className="font-mono text-[10px] text-brand">+{obj.xp} XP</span>
                           </div>
                           <div className="text-xs font-medium text-ink-primary">
@@ -2025,12 +2025,12 @@ export default function App() {
  awardXP(obj.xp, 10)
  notify(`Claimed +${obj.xp} XP!`)
                           }}
- className={`h-7 rounded-md text-[11px] font-medium transition ${
+ className={`h-7 rounded-none text-[11px] font-medium transition ${
  claimed
-                              ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400'
+                              ? 'bg-status-success/15  text-status-success dark:text-status-success'
                               : obj.done
                               ? 'bg-brand hover:opacity-90 text-brand-contrast'
-                              : 'bg-surface-elevated text-zinc-400 cursor-not-allowed'
+                              : 'bg-surface-elevated text-ink-secondary cursor-not-allowed'
                           }`}
                         >
                           {claimed ? 'Claimed ✓' : obj.done ? 'Claim Reward' : 'In Progress'}
@@ -2044,7 +2044,7 @@ export default function App() {
               {/* Achieved Badges Only */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-secondary">
  Achieved Badges ({BADGES.filter((b) => ws.badges.includes(b.id)).length})
                   </div>
                   <button
@@ -2058,7 +2058,7 @@ export default function App() {
  const earned = BADGES.filter((b) => ws.badges.includes(b.id))
  if (earned.length === 0) {
  return (
-                      <div className="rounded-xl border border-line bg-surface-secondary p-5 text-center text-xs text-zinc-500">
+                      <div className="rounded-none border border-line bg-surface-secondary p-5 text-center text-xs text-ink-secondary">
  No badges unlocked yet — answer your first question to earn <strong>First Spark</strong>.
                       </div>
                     )
@@ -2068,11 +2068,11 @@ export default function App() {
                       {earned.map((b) => (
                         <div
  key={b.id}
- className="p-3.5 rounded-xl border border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/20 text-center space-y-1.5"
+ className="p-3.5 rounded-none border border-brand/50 bg-brand-muted text-center space-y-1.5"
                         >
                           <Award className="w-5 h-5 mx-auto text-brand" />
                           <div className="text-xs font-semibold text-ink-primary">{b.name}</div>
-                          <div className="text-[10px] text-zinc-500">{b.desc}</div>
+                          <div className="text-[10px] text-ink-secondary">{b.desc}</div>
                         </div>
                       ))}
                     </div>
@@ -2234,10 +2234,10 @@ export default function App() {
                 }}
               />
 
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold text-ink-primary">Category Mastery</h3>
-                  <p className="text-xs text-zinc-500">Target: 45% (Week 1) → 70% (Week 4)</p>
+                  <p className="text-xs text-ink-secondary">Target: 45% (Week 1) → 70% (Week 4)</p>
                 </div>
                 <div className="space-y-3">
                   {TRACK_CARDS.map((t) => {
@@ -2246,14 +2246,14 @@ export default function App() {
  return (
                       <div key={t.id} className="space-y-1">
                         <div className="flex justify-between text-xs">
-                          <span className="font-medium text-zinc-800 dark:text-zinc-200">{t.title}</span>
-                          <span className="font-mono text-zinc-500 tabular-nums">
+                          <span className="font-medium text-ink-primary">{t.title}</span>
+                          <span className="font-mono text-ink-secondary tabular-nums">
                             {pct}% ({st.c}/{st.a})
                           </span>
                         </div>
                         <div className="h-2 rounded-full bg-surface-elevated overflow-hidden">
                           <div
- className={`h-full rounded-full ${pct >= 70 ? 'bg-emerald-500' : 'bg-brand'}`}
+ className={`h-full rounded-full ${pct >= 70 ? 'bg-status-success/15' : 'bg-brand'}`}
  style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -2263,7 +2263,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
                 <h3 className="text-sm font-semibold text-ink-primary">Milestones & Badges</h3>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {BADGES.map((b) => {
@@ -2271,17 +2271,17 @@ export default function App() {
  return (
                       <div
  key={b.id}
- className={`p-3.5 rounded-lg border text-center space-y-1.5 ${
+ className={`p-3.5 rounded-none border text-center space-y-1.5 ${
  unlocked
-                            ? 'border-blue-500/40 bg-blue-50/50 dark:bg-blue-950/20'
+                            ? 'border-brand/50 bg-brand-muted '
                             : 'border-line opacity-50'
                         }`}
                       >
                         <Award
- className={`w-5 h-5 mx-auto ${unlocked ? 'text-brand' : 'text-zinc-400'}`}
+ className={`w-5 h-5 mx-auto ${unlocked ? 'text-brand' : 'text-ink-secondary'}`}
                         />
                         <div className="text-xs font-semibold text-ink-primary">{b.name}</div>
-                        <div className="text-[10px] text-zinc-500">{b.desc}</div>
+                        <div className="text-[10px] text-ink-secondary">{b.desc}</div>
                       </div>
                     )
                   })}
@@ -2294,7 +2294,7 @@ export default function App() {
           {activeView === 'practice' && (
             <div className="space-y-4">
               {activeCompanyDrill ? (
-                <div className="rounded-xl border border-blue-500/30 bg-blue-500/5 dark:bg-blue-950/20 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="rounded-none border border-brand/50 bg-brand px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-brand text-brand-contrast">
@@ -2303,7 +2303,7 @@ export default function App() {
                       <span className="text-sm font-semibold text-ink-primary">
                         {activeCompanyDrill.name}
                       </span>
-                      <span className="text-[11px] font-mono text-zinc-500">
+                      <span className="text-[11px] font-mono text-ink-secondary">
                         · {activeCompanyDrill.tier}
                       </span>
                     </div>
@@ -2319,18 +2319,18 @@ export default function App() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-md border ${
+                    <span className={`hidden sm:inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-none border ${
  companyAiLoading
-                        ? 'border-blue-500/30 bg-blue-500/10 text-brand'
+                        ? 'border-brand/50 bg-brand text-brand'
                         : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                        : 'border-line text-zinc-500'
+                        ? 'border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success'
+                        : 'border-line text-ink-secondary'
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${
  companyAiLoading
-                          ? 'bg-blue-500 animate-pulse'
+                          ? 'bg-brand animate-pulse'
                           : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
-                          ? 'bg-emerald-500'
+                          ? 'bg-status-success/15'
                           : 'bg-zinc-400'
                       }`} />
                       {companyAiLoading
@@ -2346,7 +2346,7 @@ export default function App() {
  setSpeakTab('essay')
  setActiveView('speaking')
                         }}
- className="h-7 px-3 rounded-md border border-blue-500/40 text-brand hover:bg-blue-500/10 text-[11px] font-medium transition"
+ className="h-7 px-3 rounded-none border border-brand/50 text-brand hover:bg-brand text-[11px] font-medium transition"
                       >
  20m Essay Guard →
                       </button>
@@ -2360,7 +2360,7 @@ export default function App() {
  setHeldQ(null)
  setActiveView('companies')
                       }}
- className="h-7 px-3 rounded-md border border-line bg-surface-secondary hover:bg-zinc-50 dark:hover:bg-surface-elevated text-[11px] font-medium text-ink-primary transition"
+ className="h-7 px-3 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-[11px] font-medium text-ink-primary transition"
                     >
                       ← Target Companies
                     </button>
@@ -2375,10 +2375,10 @@ export default function App() {
                           <button
  key={c}
  onClick={() => startTrack(c)}
- className={`h-7 px-3 rounded-md text-xs font-medium capitalize border transition ${
+ className={`h-7 px-3 rounded-none text-xs font-medium capitalize border transition ${
                               !timedMode && category === c
-                                ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
-                                : 'bg-surface-secondary text-ink-secondary border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated'
+                                ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
+                                : 'bg-surface-secondary text-ink-secondary border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated'
                             }`}
                           >
                             {c === 'core' ? 'Core CS' : c === 'missed' ? `Missed (${ws.missedIds.length})` : c}
@@ -2387,16 +2387,16 @@ export default function App() {
                       )}
                     </div>
                     {timedMode && (
-                      <span className="font-mono text-xs px-2.5 py-1 rounded-md bg-blue-50 dark:bg-blue-950/40 text-brand tabular-nums">
+                      <span className="font-mono text-xs px-2.5 py-1 rounded-none bg-brand-muted text-brand tabular-nums">
                         {String(Math.floor(timedSec / 60)).padStart(2, '0')}:{String(timedSec % 60).padStart(2, '0')}
                       </span>
                     )}
                   </div>
 
               {/* Phase Difficulty Bar (Locked Progression + Auto Daily Set Status) */}
-              <div className="rounded-xl border border-line bg-surface-secondary px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-none border border-line bg-surface-secondary px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-mono text-zinc-500 mr-1">Phase:</span>
+                  <span className="text-[11px] font-mono text-ink-secondary mr-1">Phase:</span>
                   {([1, 2, 3, 4] as DifficultyLevel[]).map((lvl) => {
  const isUnlocked = unlockedPhases.includes(lvl)
  const isActive = difficulty === lvl
@@ -2421,12 +2421,12 @@ export default function App() {
                             ? `Target ${PHASE_META[lvl].targetSec}s/Q`
                             : `Locked: complete all ${prevLabel} questions with ≥ 70% accuracy`
                         }
- className={`h-7 px-2.5 rounded-md text-[11px] font-medium border inline-flex items-center gap-1.5 transition ${
+ className={`h-7 px-2.5 rounded-none text-[11px] font-medium border inline-flex items-center gap-1.5 transition ${
  isActive
-                            ? 'bg-brand text-brand-contrast border-blue-600'
+                            ? 'bg-brand text-brand-contrast border-brand/50'
                             : isUnlocked
-                            ? 'border-line text-ink-secondary hover:bg-zinc-50 dark:hover:bg-surface-elevated'
-                            : 'border-zinc-200/70 dark:border-zinc-800/70 text-zinc-400 dark:text-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40 cursor-not-allowed opacity-70'
+                            ? 'border-line text-ink-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated'
+                            : 'border-line dark:border-line text-ink-secondary dark:text-ink-secondary bg-surface-elevated  cursor-not-allowed opacity-70'
                         }`}
                       >
                         {!isUnlocked && <Lock className="w-3 h-3 shrink-0" />}
@@ -2440,30 +2440,30 @@ export default function App() {
               )}
 
               {testSummary ? (
-                <div className="rounded-xl border border-line bg-surface-secondary p-8 sm:p-10 text-center space-y-6">
+                <div className="rounded-none border border-line bg-surface-secondary p-8 sm:p-10 text-center space-y-6">
                   {(() => {
  const pct = testSummary.total > 0 ? Math.round((testSummary.correct / testSummary.total) * 100) : 0
  const passed = pct >= 70
  return (
                       <>
                         <div className="space-y-2">
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-line text-zinc-500">
+                          <span className="inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-full border border-line text-ink-secondary">
                             {testSummary.label} · {PHASE_META[testSummary.phase].short}
                           </span>
                           <h3 className="text-2xl font-semibold text-ink-primary">
                             {testSummary.correct} / {testSummary.total} Correct
                           </h3>
-                          <p className={`text-sm font-mono font-semibold ${passed ? 'text-emerald-500' : 'text-amber-500'}`}>
+                          <p className={`text-sm font-mono font-semibold ${passed ? 'text-status-success' : 'text-status-warning'}`}>
                             {pct}% Accuracy
                           </p>
                         </div>
 
                         {testSummary.unlockedNext ? (
-                          <div className="max-w-md mx-auto rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-700 dark:text-emerald-300 font-medium">
+                          <div className="max-w-md mx-auto rounded-none border border-status-success/50 bg-status-success/15 px-4 py-3 text-xs text-status-success dark:text-status-success font-medium">
  Phase Unlocked: {PHASE_META[testSummary.unlockedNext].short} is now open!
                           </div>
                         ) : testSummary.mode === 'track' && testSummary.phase < 4 && !unlockedPhases.includes((testSummary.phase + 1) as DifficultyLevel) ? (
-                          <div className="max-w-md mx-auto rounded-lg border border-line bg-surface-elevated px-4 py-3 text-xs text-ink-secondary">
+                          <div className="max-w-md mx-auto rounded-none border border-line bg-surface-elevated px-4 py-3 text-xs text-ink-secondary">
  Complete all questions in {PHASE_META[testSummary.phase].short} with <strong>≥ 70% accuracy</strong> to unlock {PHASE_META[(testSummary.phase + 1) as DifficultyLevel].short}.
                           </div>
                         ) : null}
@@ -2471,7 +2471,7 @@ export default function App() {
                         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
                           <button
  onClick={reattemptCurrentSummary}
- className="h-9 px-4 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5 transition"
+ className="h-9 px-4 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5 transition"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
  Reattempt
@@ -2479,7 +2479,7 @@ export default function App() {
                           {testSummary.wrongIds.length > 0 && (
                             <button
  onClick={() => startTrack('missed')}
- className="h-9 px-4 rounded-lg border border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
+ className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
                             >
  Retry Missed ({testSummary.wrongIds.length})
                             </button>
@@ -2494,7 +2494,7 @@ export default function App() {
  setSelectedOpt(null)
  setHeldQ(null)
                               }}
- className="h-9 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
+ className="h-9 px-4 rounded-none bg-status-success/15 hover:bg-emerald-700 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
                             >
  Start {PHASE_META[testSummary.unlockedNext].short}
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -2506,7 +2506,7 @@ export default function App() {
  setReattemptList(null)
  setActiveView('overview')
                             }}
- className="h-9 px-4 rounded-lg border border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium text-zinc-500"
+ className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-secondary"
                           >
  Back to Overview
                           </button>
@@ -2516,29 +2516,29 @@ export default function App() {
                   })()}
                 </div>
               ) : !currentQ ? (
-                <div className="rounded-xl border border-line bg-surface-secondary p-10 text-center space-y-3">
+                <div className="rounded-none border border-line bg-surface-secondary p-10 text-center space-y-3">
                   {category === 'missed' ? (
-                    <p className="text-sm text-zinc-500">No missed questions in this bucket. Great job!</p>
+                    <p className="text-sm text-ink-secondary">No missed questions in this bucket. Great job!</p>
                   ) : (
                     <>
                       <p className="text-sm font-medium text-ink-primary">
  All questions in this track are completed for today
                       </p>
-                      <p className="text-xs text-zinc-500">
+                      <p className="text-xs text-ink-secondary">
  Unlocks at 5:00 AM ({formatUnlockTime(nextUnlockMs ?? msUntilNext5AM(nowTick))} left).
                       </p>
                       <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
                         {ws.missedIds.length > 0 && (
                           <button
  onClick={() => startTrack('missed')}
- className="h-8 px-3.5 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
+ className="h-8 px-3.5 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
                           >
  Retry Missed ({ws.missedIds.length})
                           </button>
                         )}
                         <button
  onClick={resetTrackCooldown}
- className="h-8 px-3.5 rounded-lg border border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
                         >
  Unlock Track Early
                         </button>
@@ -2547,18 +2547,18 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-xl border border-line bg-surface-secondary p-6 space-y-5">
+                <div className="rounded-none border border-line bg-surface-secondary p-6 space-y-5">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <span className="font-mono text-brand font-medium">
                         {currentQ.tag}
                       </span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line text-zinc-500">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-line text-ink-secondary">
                         {PHASE_META[currentQ.difficulty || difficulty].short}
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 font-mono text-zinc-400 tabular-nums">
-                      {combo >= 2 && <span className="text-amber-500 font-semibold">{combo}x combo</span>}
+                    <div className="flex items-center gap-3 font-mono text-ink-secondary tabular-nums">
+                      {combo >= 2 && <span className="text-status-warning font-semibold">{combo}x combo</span>}
                       <span>
                         {filteredQs.length > 0 ? `${Math.min(filteredQs.length, (qIdx % filteredQs.length) + 1)} / ${filteredQs.length}` : '0 remaining'}
                       </span>
@@ -2574,31 +2574,31 @@ export default function App() {
  const chosen = selectedOpt === idx
  const isRight = idx === currentQ.answer_index
  let cls =
-                        'border-line hover:border-zinc-400 dark:hover:border-zinc-600 bg-zinc-50/50 dark:bg-zinc-950/40'
+                        'border-line hover:border-line dark:hover:border-zinc-600 bg-surface-elevated '
  if (selectedOpt !== null) {
  if (isRight)
  cls =
-                            'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200'
+                            'border-status-success/50 bg-status-success/15  text-emerald-900 dark:text-emerald-200'
  else if (chosen)
  cls =
-                            'border-rose-500/60 bg-rose-50 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200'
- else cls = 'border-zinc-200/60 dark:border-zinc-800/60 opacity-50'
+                            'border-status-error/50 bg-status-error/15  text-rose-900 dark:text-rose-200'
+ else cls = 'border-line dark:border-line opacity-50'
                       }
  return (
                         <button
  key={idx}
  onClick={() => answerQuestion(idx)}
- className={`w-full text-left px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 transition ${cls}`}
+ className={`w-full text-left px-4 py-3 rounded-none border text-sm flex items-center justify-between gap-3 transition ${cls}`}
                         >
                           <span className="flex items-center gap-3">
                             <span className="kbd">{idx + 1}</span>
                             <span>{opt}</span>
                           </span>
                           {selectedOpt !== null && isRight && (
-                            <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                            <CheckCircle2 className="w-4 h-4 text-status-success shrink-0" />
                           )}
                           {selectedOpt !== null && chosen && !isRight && (
-                            <XCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                            <XCircle className="w-4 h-4 text-status-error shrink-0" />
                           )}
                         </button>
                       )
@@ -2607,14 +2607,14 @@ export default function App() {
 
                   {selectedOpt !== null && (
                     <div className="pt-2 space-y-4">
-                      <div className="p-3.5 rounded-lg bg-surface-elevated border border-line text-xs text-ink-primary leading-relaxed space-y-1.5">
+                      <div className="p-3.5 rounded-none bg-surface-elevated border border-line text-xs text-ink-primary leading-relaxed space-y-1.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-semibold text-ink-primary">Explanation</span>
                           {lastAttemptMeta && (
-                            <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
+                            <span className="text-[11px] font-mono text-ink-secondary tabular-nums">
                               {lastAttemptMeta.secs}s · target {PHASE_META[currentQ.difficulty || difficulty].targetSec}s
                               {lastAttemptMeta.errorType && (
-                                <span className="ml-2 text-rose-500 font-semibold">
+                                <span className="ml-2 text-status-error font-semibold">
                                   · {lastAttemptMeta.errorType.replace('_', ' ')}
                                 </span>
                               )}
@@ -2623,7 +2623,7 @@ export default function App() {
                         </div>
                         <p>{currentQ.explanation}</p>
                         {category !== 'missed' && (
-                          <span className="block pt-1 text-[11px] font-mono text-zinc-400">
+                          <span className="block pt-1 text-[11px] font-mono text-ink-secondary">
                             {selectedOpt === currentQ.answer_index
                               ? 'Locked until the 5:00 AM daily reset — attempt saved.'
                               : 'Locked until the 5:00 AM daily reset — saved to Error Track Analysis.'}
@@ -2633,10 +2633,10 @@ export default function App() {
                       <div className="flex justify-end">
                         <button
  onClick={nextQuestion}
- className="h-8 px-4 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-2"
+ className="h-8 px-4 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-2"
                         >
                           {isLastQuestion ? 'Finish & View Results' : 'Next Question'}{' '}
-                          <span className="kbd !bg-blue-500/40 !border-blue-400/50 !text-white">↵</span>
+                          <span className="kbd !bg-brand !border-brand/50 !text-white">↵</span>
                         </button>
                       </div>
                     </div>
@@ -2648,10 +2648,10 @@ export default function App() {
 
           {/* MATH SPRINT */}
           {activeView === 'sprint' && (
-            <div className="max-w-lg mx-auto rounded-xl border border-line bg-surface-secondary p-8 text-center space-y-6">
-              <div className="flex items-center justify-between text-xs font-mono text-zinc-500 tabular-nums">
+            <div className="max-w-lg mx-auto rounded-none border border-line bg-surface-secondary p-8 text-center space-y-6">
+              <div className="flex items-center justify-between text-xs font-mono text-ink-secondary tabular-nums">
                 <span className="inline-flex items-center gap-1.5">
-                  <Trophy className="w-3.5 h-3.5 text-amber-500" /> Best: {ws.sprintBest}
+                  <Trophy className="w-3.5 h-3.5 text-status-warning" /> Best: {ws.sprintBest}
                 </span>
                 <span>Time: {sprintTime}s</span>
                 <span>Score: {sprintScore}</span>
@@ -2676,13 +2676,13 @@ export default function App() {
                       }
                     }}
  placeholder="Type answer…"
- className="w-44 h-12 mx-auto text-center text-2xl font-mono rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:ring-2 focus:ring-blue-500/40 tabular-nums"
+ className="w-44 h-12 mx-auto text-center text-2xl font-mono rounded-none border border-line bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-blue-500/40 tabular-nums"
                   />
                 </div>
               ) : (
                 <div className="py-6 space-y-4">
                   <div className="text-lg font-medium text-ink-primary">60-Second Mental Math Drill</div>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-ink-secondary">
  Train speed for TCS NQT &amp; Wipro where only an on-screen calculator is allowed.
                   </p>
                   <button
@@ -2694,7 +2694,7 @@ export default function App() {
  setSprintActive(true)
  setTimeout(() => sprintInputRef.current?.focus(), 20)
                     }}
- className="h-9 px-5 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-sm font-medium inline-flex items-center gap-2"
+ className="h-9 px-5 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-sm font-medium inline-flex items-center gap-2"
                   >
                     <Play className="w-3.5 h-3.5" /> Start Sprint
                   </button>
@@ -2720,9 +2720,9 @@ export default function App() {
  if (tab.id === 'essay') setSpeakSec(1200)
  else setSpeakSec(60)
                     }}
- className={`h-7 px-3 rounded-md text-xs font-medium border ${
+ className={`h-7 px-3 rounded-none text-xs font-medium border ${
  speakTab === tab.id
-                        ? 'bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 border-zinc-950 dark:border-zinc-100'
+                        ? 'bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary border-zinc-950 dark:border-line'
                         : 'bg-surface-secondary text-ink-secondary border-line'
                     }`}
                   >
@@ -2732,7 +2732,7 @@ export default function App() {
               </div>
 
               <div className="grid lg:grid-cols-3 gap-4">
-                <div className="lg:col-span-2 rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
+                <div className="lg:col-span-2 rounded-none border border-line bg-surface-secondary p-5 space-y-4">
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <span className="text-[10px] font-mono uppercase tracking-wider text-brand">
@@ -2741,11 +2741,11 @@ export default function App() {
                       <h3 className="text-base font-medium text-ink-primary mt-0.5">
                         {activePrompt.t}
                       </h3>
-                      <p className="text-xs text-zinc-500 mt-1">{activePrompt.tip}</p>
+                      <p className="text-xs text-ink-secondary mt-1">{activePrompt.tip}</p>
                     </div>
                     <button
  onClick={() => setTopicIdx((i) => i + 1)}
- className="h-7 px-2.5 rounded-md border border-line text-xs shrink-0"
+ className="h-7 px-2.5 rounded-none border border-line text-xs shrink-0"
                     >
  Next Prompt
                     </button>
@@ -2756,7 +2756,7 @@ export default function App() {
  onChange={(e) => setSpeakText(e.target.value)}
  rows={8}
  placeholder="Draft your Wipro 20-minute formal essay or speak with the live filler detector…"
- className="w-full rounded-lg border border-line bg-zinc-50/70 dark:bg-zinc-950 p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full rounded-none border border-line bg-surface-elevated p-3.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                   />
 
                   <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-mono tabular-nums">
@@ -2765,10 +2765,10 @@ export default function App() {
                       <span
  className={
  essayStats.words >= 200 && essayStats.words <= 260
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-status-success dark:text-status-success'
                             : essayStats.words > 260
-                            ? 'text-rose-600 dark:text-rose-400'
-                            : 'text-amber-600 dark:text-amber-400'
+                            ? 'text-status-error dark:text-status-error'
+                            : 'text-status-warning dark:text-status-warning'
                         }
                       >
                         {essayStats.words === 0
@@ -2781,10 +2781,10 @@ export default function App() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span>Fillers: <strong className="text-amber-500">{essayStats.fillers}</strong></span>
+                      <span>Fillers: <strong className="text-status-warning">{essayStats.fillers}</strong></span>
                       <span>
  Contractions:{' '}
-                        <strong className={essayStats.contractions > 0 ? 'text-rose-500' : 'text-emerald-500'}>
+                        <strong className={essayStats.contractions > 0 ? 'text-status-error' : 'text-status-success'}>
                           {essayStats.contractions}
                         </strong>
                       </span>
@@ -2792,8 +2792,8 @@ export default function App() {
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
-                  <div className="text-center py-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 font-mono text-3xl font-semibold tabular-nums">
+                <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
+                  <div className="text-center py-3 rounded-none border border-line bg-surface-elevated font-mono text-3xl font-semibold tabular-nums">
                     {String(Math.floor(speakSec / 60)).padStart(2, '0')}:{String(speakSec % 60).padStart(2, '0')}
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -2801,7 +2801,7 @@ export default function App() {
                       <button
  key={p.label}
  onClick={() => { setSpeakSec(p.sec); setSpeakRunning(true) }}
- className="h-7 rounded-md border border-line text-[11px] font-medium"
+ className="h-7 rounded-none border border-line text-[11px] font-medium"
                       >
                         {p.label}
                       </button>
@@ -2810,21 +2810,21 @@ export default function App() {
                   <div className="flex gap-2">
                     <button
  onClick={() => setSpeakRunning((r) => !r)}
- className="flex-1 h-8 rounded-lg bg-zinc-950 dark:bg-zinc-100 text-white dark:text-zinc-950 text-xs font-medium"
+ className="flex-1 h-8 rounded-none bg-zinc-950 dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium"
                     >
                       {speakRunning ? 'Pause' : 'Start'}
                     </button>
                     <button
  onClick={() => { setSpeakRunning(false); setSpeakSec(60) }}
- className="h-8 w-8 rounded-lg border border-line flex items-center justify-center text-zinc-500"
+ className="h-8 w-8 rounded-none border border-line flex items-center justify-center text-ink-secondary"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <button
  onClick={toggleMic}
- className={`w-full h-8 rounded-lg border text-xs font-medium inline-flex items-center justify-center gap-2 ${
- micOn ? 'border-rose-500/50 bg-rose-50 dark:bg-rose-950/30 text-rose-500' : 'border-line'
+ className={`w-full h-8 rounded-none border text-xs font-medium inline-flex items-center justify-center gap-2 ${
+ micOn ? 'border-status-error/50 bg-status-error/15  text-status-error' : 'border-line'
                     }`}
                   >
                     {micOn ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
@@ -2858,7 +2858,7 @@ export default function App() {
 
                   <button
  onClick={logSpeaking}
- className="w-full h-9 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center justify-center gap-1.5"
+ className="w-full h-9 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center justify-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" /> Log Session (+35 XP)
                   </button>
@@ -2866,11 +2866,11 @@ export default function App() {
               </div>
 
               {ws.speakLog.length > 0 && (
-                <div className="rounded-xl border border-line bg-surface-secondary p-5">
+                <div className="rounded-none border border-line bg-surface-secondary p-5">
                   <h3 className="text-sm font-semibold mb-3">Recent Speaking &amp; Essay Log</h3>
                   <div className="overflow-x-auto">
                     <table className="w-full text-xs text-left">
-                      <thead className="text-[10px] uppercase tracking-wider text-zinc-400 border-b border-line">
+                      <thead className="text-[10px] uppercase tracking-wider text-ink-secondary border-b border-line">
                         <tr>
                           <th className="pb-2">Date</th>
                           <th className="pb-2">Topic</th>
@@ -2883,10 +2883,10 @@ export default function App() {
                       <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60 font-mono tabular-nums">
                         {ws.speakLog.map((s, i) => (
                           <tr key={i}>
-                            <td className="py-2 text-zinc-400">{s.date}</td>
-                            <td className="py-2 font-sans text-zinc-800 dark:text-zinc-200">{s.topic}</td>
+                            <td className="py-2 text-ink-secondary">{s.date}</td>
+                            <td className="py-2 font-sans text-ink-primary">{s.topic}</td>
                             <td className="py-2">{s.words}</td>
-                            <td className="py-2 text-amber-500">{s.fillers}</td>
+                            <td className="py-2 text-status-warning">{s.fillers}</td>
                             <td className="py-2">{s.contractions}</td>
                             <td className="py-2 text-brand">{s.score}</td>
                           </tr>
@@ -2902,7 +2902,7 @@ export default function App() {
           {/* 3-HOUR ROADMAP */}
           {activeView === 'roadmap' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-line bg-surface-secondary divide-y divide-zinc-100 dark:divide-zinc-800/70">
+              <div className="rounded-none border border-line bg-surface-secondary divide-y divide-zinc-100 dark:divide-zinc-800/70">
                 {DEFAULT_ROADMAP.map((task) => {
  const done = ws.roadmapDone.includes(task.id)
  return (
@@ -2914,30 +2914,30 @@ export default function App() {
  roadmapDone: done ? p.roadmapDone.filter((id) => id !== task.id) : [...p.roadmapDone, task.id],
                         }))
                       }
- className="w-full text-left px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-zinc-50/70 dark:hover:bg-surface-elevated transition"
+ className="w-full text-left px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-surface-elevated dark:hover:bg-surface-elevated transition"
                     >
                       <div className="flex items-start gap-3">
                         <span
  className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
- done ? 'bg-brand border-blue-600 text-white' : 'border-line'
+ done ? 'bg-brand border-brand/50 text-white' : 'border-line'
                           }`}
                         >
                           {done && <Check className="w-3 h-3" strokeWidth={2.5} />}
                         </span>
                         <div>
-                          <div className={`text-sm font-medium ${done ? 'line-through text-zinc-400' : 'text-ink-primary'}`}>
+                          <div className={`text-sm font-medium ${done ? 'line-through text-ink-secondary' : 'text-ink-primary'}`}>
                             {task.title}
                           </div>
-                          <div className="text-xs text-zinc-500 mt-0.5">{task.detail}</div>
+                          <div className="text-xs text-ink-secondary mt-0.5">{task.detail}</div>
                         </div>
                       </div>
-                      <span className="text-[10px] font-mono text-zinc-400 shrink-0">{task.phase}</span>
+                      <span className="text-[10px] font-mono text-ink-secondary shrink-0">{task.phase}</span>
                     </button>
                   )
                 })}
               </div>
 
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-3">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-sm font-semibold">Placement Officer Message Template</h3>
                   <button
@@ -2945,12 +2945,12 @@ export default function App() {
  navigator.clipboard?.writeText(PLACEMENT_OFFICER_MSG)
  notify('Copied Placement Officer message')
                     }}
- className="h-7 px-2.5 rounded-md border border-line text-xs inline-flex items-center gap-1.5"
+ className="h-7 px-2.5 rounded-none border border-line text-xs inline-flex items-center gap-1.5"
                   >
                     <Copy className="w-3 h-3" /> Copy
                   </button>
                 </div>
-                <pre className="text-xs font-sans whitespace-pre-wrap text-ink-secondary bg-zinc-50 dark:bg-zinc-950 p-3.5 rounded-lg border border-zinc-200/70 dark:border-zinc-800">
+                <pre className="text-xs font-sans whitespace-pre-wrap text-ink-secondary bg-surface-elevated p-3.5 rounded-none border border-line dark:border-line">
                   {PLACEMENT_OFFICER_MSG}
                 </pre>
               </div>
@@ -2963,16 +2963,16 @@ export default function App() {
               {companies.map((c) => (
                 <div
  key={c.slug}
- className="rounded-xl border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-4"
+ className="rounded-none border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-ink-primary">{c.name}</h3>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-md border border-line text-zinc-500">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-none border border-line text-ink-secondary">
                         {c.tier}
                       </span>
                     </div>
-                    <p className="text-xs text-zinc-500 leading-relaxed">{c.rounds}</p>
+                    <p className="text-xs text-ink-secondary leading-relaxed">{c.rounds}</p>
                     <div className="text-[11px] font-mono text-ink-primary">{c.compensation}</div>
                   </div>
                   <div className="flex items-center justify-between gap-2 pt-3 border-t border-line">
@@ -2998,15 +2998,15 @@ export default function App() {
           {/* TECH REPORTS & AI */}
           {activeView === 'trends' && (
             <div className="space-y-4">
-              <div className="rounded-xl border border-line bg-surface-secondary p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="rounded-none border border-line bg-surface-secondary p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-start sm:items-center gap-2.5 min-w-0">
                   <span
  className={`w-2 h-2 rounded-full shrink-0 mt-1.5 sm:mt-0 ${
  trendsMeta.source === 'live-db'
-                        ? 'bg-emerald-500'
+                        ? 'bg-status-success/15'
                         : trendsMeta.source === 'live-api'
-                        ? 'bg-cyan-400'
-                        : 'bg-amber-400'
+                        ? 'bg-brand'
+                        : 'bg-status-warning/15'
                     }`}
                   />
                   <div className="min-w-0 text-xs">
@@ -3017,13 +3017,13 @@ export default function App() {
                         ? 'Live Sync · Public Tech & Hiring Feed'
                         : 'Cached Baseline Reports'}
                       {trendsMeta.updatedAt && (
-                        <span className="ml-2 font-mono text-[11px] text-zinc-500">
+                        <span className="ml-2 font-mono text-[11px] text-ink-secondary">
  Updated {new Date(trendsMeta.updatedAt).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                         </span>
                       )}
                     </p>
                     {trendsMeta.error && (
-                      <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-0.5 truncate">{trendsMeta.error}</p>
+                      <p className="text-[11px] text-status-warning dark:text-status-warning mt-0.5 truncate">{trendsMeta.error}</p>
                     )}
                   </div>
                 </div>
@@ -3031,17 +3031,17 @@ export default function App() {
  type="button"
  onClick={() => syncLiveData()}
  disabled={syncing}
- className="min-h-[36px] px-3 rounded-lg border border-line hover:bg-zinc-50 text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
+ className="min-h-[36px] px-3 rounded-none border border-line hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5 shrink-0 disabled:opacity-60"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
                   {syncing ? 'Syncing…' : 'Refresh Live'}
                 </button>
               </div>
               <div className="grid md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-3">
+                <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-3">
                   <div>
                     <h3 className="text-sm font-semibold">Skill Demand per 1,000 Postings</h3>
-                    <p className="text-xs text-zinc-500">NASSCOM India AI/ML Talent Landscape (Dec 2026)</p>
+                    <p className="text-xs text-ink-secondary">NASSCOM India AI/ML Talent Landscape (Dec 2026)</p>
                   </div>
                   <div className="space-y-2.5">
                     {SKILL_DEMAND.map((s) => (
@@ -3050,25 +3050,25 @@ export default function App() {
                         <div className="h-2 rounded-full bg-surface-elevated overflow-hidden">
                           <div className="h-full bg-brand rounded-full" style={{ width: `${Math.round((s.value / s.max) * 100)}%` }} />
                         </div>
-                        <span className="text-right font-mono text-zinc-500 tabular-nums">{s.value}</span>
+                        <span className="text-right font-mono text-ink-secondary tabular-nums">{s.value}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-3">
+                <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-3">
                   <div>
                     <h3 className="text-sm font-semibold">Top AI-Led Fresher Roles (India)</h3>
-                    <p className="text-xs text-zinc-500">foundit Insights Tracker · Share of AI fresher postings</p>
+                    <p className="text-xs text-ink-secondary">foundit Insights Tracker · Share of AI fresher postings</p>
                   </div>
                   <div className="space-y-2.5">
                     {AI_FRESHER_ROLES.map((r) => (
                       <div key={r.role} className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-xs">
                         <span className="font-medium text-ink-primary">{r.role}</span>
                         <div className="h-2 rounded-full bg-surface-elevated overflow-hidden">
-                          <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.round((r.share / 30) * 100)}%` }} />
+                          <div className="h-full bg-status-success/15 rounded-full" style={{ width: `${Math.round((r.share / 30) * 100)}%` }} />
                         </div>
-                        <span className="text-right font-mono text-zinc-500 tabular-nums">{r.share}%</span>
+                        <span className="text-right font-mono text-ink-secondary tabular-nums">{r.share}%</span>
                       </div>
                     ))}
                   </div>
@@ -3077,10 +3077,10 @@ export default function App() {
 
               <div className="grid md:grid-cols-2 gap-3.5">
                 {trends.map((t) => (
-                  <div key={t.id} className="rounded-xl border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-3">
+                  <div key={t.id} className="rounded-none border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-3">
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">{t.category}</span>
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary">{t.category}</span>
                         {t.metric_value && (
                           <span className="text-[11px] font-mono font-medium text-brand tabular-nums">
                             {t.metric_value}
@@ -3088,12 +3088,12 @@ export default function App() {
                         )}
                       </div>
                       <h4 className="text-sm font-medium text-ink-primary">{t.title}</h4>
-                      <p className="text-xs text-zinc-500 mt-1.5 leading-relaxed">{t.summary}</p>
+                      <p className="text-xs text-ink-secondary mt-1.5 leading-relaxed">{t.summary}</p>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-zinc-400 pt-2 border-t border-line">
+                    <div className="flex items-center justify-between text-[11px] text-ink-secondary pt-2 border-t border-line">
                       <span className="font-mono">{t.source_name}</span>
                       {t.source_url && (
-                        <a href={t.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-zinc-900 dark:hover:text-zinc-100">
+                        <a href={t.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-ink-primary dark:hover:text-ink-primary">
  Source <ExternalLink className="w-3 h-3" />
                         </a>
                       )}
@@ -3116,16 +3116,16 @@ export default function App() {
               .join('')
  return (
               <div className="space-y-4">
-                <div className="rounded-xl border border-line bg-surface-secondary p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                <div className="rounded-none border border-line bg-surface-secondary p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
                   <div className="flex items-center gap-4 min-w-0">
-                    <div className="w-14 h-14 rounded-2xl bg-brand text-brand-contrast font-semibold text-lg flex items-center justify-center shrink-0">
+                    <div className="w-14 h-14 rounded-none bg-brand text-brand-contrast font-semibold text-lg flex items-center justify-center shrink-0">
                       {initials}
                     </div>
                     <div className="min-w-0 space-y-1">
                       <h2 className="text-base font-semibold tracking-tight text-ink-primary truncate">
                         {profile.display_name}
                       </h2>
-                      <div className="flex items-center gap-3 text-xs text-zinc-500 flex-wrap">
+                      <div className="flex items-center gap-3 text-xs text-ink-secondary flex-wrap">
                         <span className="inline-flex items-center gap-1">
                           <Mail className="w-3 h-3" /> {profile.email}
                         </span>
@@ -3143,14 +3143,14 @@ export default function App() {
                     <div className="h-1.5 rounded-full bg-surface-elevated overflow-hidden">
                       <div className="h-full bg-brand rounded-full transition-all" style={{ width: `${pct}%` }} />
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 tabular-nums">
+                    <div className="flex items-center justify-between gap-2 text-[10px] font-mono text-ink-secondary tabular-nums">
                       <span>{lvl.rem} / {lvl.need} XP</span>
                       <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border ${
  isSupabaseConfigured && !profile.isDemo
-                          ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                          ? 'border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success'
+                          : 'border-status-warning/50 bg-status-warning/15 text-status-warning dark:text-status-warning'
                       }`}>
-                        <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                        <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-status-success/15' : 'bg-status-warning/15'}`} />
                         {isSupabaseConfigured && !profile.isDemo ? 'Supabase Synced' : 'Local Preview'}
                       </span>
                     </div>
@@ -3168,9 +3168,9 @@ export default function App() {
                   ].map((stat) => (
                     <div
  key={stat.label}
- className="rounded-xl border border-line bg-surface-secondary p-4"
+ className="rounded-none border border-line bg-surface-secondary p-4"
                     >
-                      <div className="text-[11px] text-zinc-500">{stat.label}</div>
+                      <div className="text-[11px] text-ink-secondary">{stat.label}</div>
                       <div className="text-lg font-semibold font-mono tabular-nums text-ink-primary mt-1">
                         {stat.value}
                       </div>
@@ -3181,11 +3181,11 @@ export default function App() {
                 <div className="grid md:grid-cols-[1.5fr_1fr] gap-4">
                   <form
  onSubmit={handleSaveProfile}
- className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4"
+ className="rounded-none border border-line bg-surface-secondary p-5 space-y-4"
                   >
                     <div>
                       <h3 className="text-sm font-semibold">Edit Profile</h3>
-                      <p className="text-xs text-zinc-500">Update your display details and campus drive countdown date.</p>
+                      <p className="text-xs text-ink-secondary">Update your display details and campus drive countdown date.</p>
                     </div>
                     <div className="grid sm:grid-cols-2 gap-3">
                       <label className="block">
@@ -3195,7 +3195,7 @@ export default function App() {
  value={profName}
  onChange={(e) => setProfName(e.target.value)}
  placeholder="Aarav Sharma"
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                       </label>
                       <label className="block">
@@ -3204,7 +3204,7 @@ export default function App() {
  type="date"
  value={profDate}
  onChange={(e) => setProfDate(e.target.value)}
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                         />
                       </label>
                     </div>
@@ -3215,17 +3215,17 @@ export default function App() {
  value={profCollege}
  onChange={(e) => setProfCollege(e.target.value)}
  placeholder="e.g., ABC Institute of Technology, City"
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
                       />
                     </label>
                     <div className="flex items-center justify-between gap-3 pt-1">
-                      <span className="text-[11px] font-mono text-zinc-400">
+                      <span className="text-[11px] font-mono text-ink-secondary">
                         {daysLeft} days until target drive
                       </span>
                       <button
  type="submit"
  disabled={savingProf}
- className="h-8 px-4 rounded-lg bg-brand hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-4 rounded-none bg-brand hover:bg-brand disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5"
                       >
                         <Save className="w-3.5 h-3.5" />
                         {savingProf ? 'Saving…' : 'Save Profile'}
@@ -3233,15 +3233,15 @@ export default function App() {
                     </div>
                   </form>
 
-                  <div className="rounded-xl border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-4">
+                  <div className="rounded-none border border-line bg-surface-secondary p-5 flex flex-col justify-between gap-4">
                     <div className="space-y-2">
                       <h3 className="text-sm font-semibold">Account</h3>
-                      <p className="text-xs text-zinc-500 leading-relaxed">
+                      <p className="text-xs text-ink-secondary leading-relaxed">
                         {isSupabaseConfigured && !profile.isDemo
                           ? 'Signed in with Supabase. Your display name, college, and target drive date sync to your cloud profile.'
                           : 'Running in Local Preview mode. Profile edits save locally in this browser.'}
                       </p>
-                      <div className="pt-2 space-y-1.5 text-xs text-zinc-500">
+                      <div className="pt-2 space-y-1.5 text-xs text-ink-secondary">
                         <div className="flex items-center justify-between">
                           <span>Best Combo</span>
                           <span className="font-mono text-ink-primary">{ws.bestCombo}</span>
@@ -3258,7 +3258,7 @@ export default function App() {
                     </div>
                     <button
  onClick={handleSignOut}
- className="w-full h-9 rounded-lg border border-line hover:border-rose-500/40 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-xs font-medium text-rose-600 dark:text-rose-400 inline-flex items-center justify-center gap-1.5 transition"
+ className="w-full h-9 rounded-none border border-line hover:border-status-error/50 hover:bg-status-error/15 dark:hover:bg-rose-950/30 text-xs font-medium text-status-error dark:text-status-error inline-flex items-center justify-center gap-1.5 transition"
                     >
                       <LogOut className="w-3.5 h-3.5" /> Sign Out
                     </button>
@@ -3271,10 +3271,10 @@ export default function App() {
           {/* REMINDERS & BACKUP */}
           {activeView === 'settings' && (
             <div className="grid md:grid-cols-2 gap-4">
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-4">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-4">
                 <div>
                   <h3 className="text-sm font-semibold">Daily Reminder</h3>
-                  <p className="text-xs text-zinc-500">Alerts you if today&apos;s question target isn&apos;t finished.</p>
+                  <p className="text-xs text-ink-secondary">Alerts you if today&apos;s question target isn&apos;t finished.</p>
                 </div>
                 <div className="space-y-3 max-w-xs">
                   <label className="block">
@@ -3285,7 +3285,7 @@ export default function App() {
  max={100}
  value={ws.dailyGoal}
  onChange={(e) => updateWs((p) => ({ ...p, dailyGoal: Math.max(3, Number(e.target.value) || 15) }))}
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm"
                     />
                   </label>
                   <label className="block">
@@ -3294,7 +3294,7 @@ export default function App() {
  type="time"
  value={ws.reminderTime}
  onChange={(e) => updateWs((p) => ({ ...p, reminderTime: e.target.value }))}
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm"
                     />
                   </label>
                   <label className="flex items-center gap-2 text-xs text-ink-secondary cursor-pointer">
@@ -3308,27 +3308,27 @@ export default function App() {
                   </label>
                   <button
  onClick={() => notify(`Preferences saved (Goal: ${ws.dailyGoal} Qs at ${ws.reminderTime})`)}
- className="h-8 px-4 rounded-lg bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
+ className="h-8 px-4 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium"
                   >
  Save Preferences
                   </button>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-line bg-surface-secondary p-5 space-y-5">
+              <div className="rounded-none border border-line bg-surface-secondary p-5 space-y-5">
                 <div className="space-y-3">
                   <h3 className="text-sm font-semibold">Backup &amp; Restore</h3>
-                  <p className="text-xs text-zinc-500">Export or restore all XP, streaks, badges, logs &amp; checklist data as JSON.</p>
+                  <p className="text-xs text-ink-secondary">Export or restore all XP, streaks, badges, logs &amp; checklist data as JSON.</p>
                   <div className="flex flex-wrap gap-2">
                     <button
  onClick={exportBackup}
- className="h-8 px-3.5 rounded-lg border border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" /> Export Backup (.json)
                     </button>
                     <button
  onClick={() => fileInputRef.current?.click()}
- className="h-8 px-3.5 rounded-lg border border-line hover:bg-zinc-50 dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" /> Import Backup
                     </button>
@@ -3346,8 +3346,8 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-line space-y-2">
-                  <h4 className="text-xs font-semibold text-rose-600 dark:text-rose-400">Reset Workspace</h4>
-                  <p className="text-xs text-zinc-500">Clears all local XP, streaks, missed questions, and checklist progress.</p>
+                  <h4 className="text-xs font-semibold text-status-error dark:text-status-error">Reset Workspace</h4>
+                  <p className="text-xs text-ink-secondary">Clears all local XP, streaks, missed questions, and checklist progress.</p>
                   <button
  onClick={() => {
  if (window.confirm('Reset all local Placement Quest v2 progress?')) {
@@ -3355,7 +3355,7 @@ export default function App() {
  notify('Workspace reset')
                       }
                     }}
- className="h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3 rounded-none bg-status-error/15 hover:bg-rose-700 text-white text-xs font-medium inline-flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Reset All Progress
                   </button>
@@ -3377,17 +3377,17 @@ export default function App() {
       />
 
       {recoveryOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl border border-line bg-surface-secondary p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
+          <div className="w-full max-w-sm rounded-none border border-line bg-surface-secondary p-6 space-y-4">
             <div>
               <h3 className="text-base font-semibold text-ink-primary">Set a new password</h3>
-              <p className="text-xs text-zinc-500 mt-1">Enter your new password (at least 6 characters) to finish recovery.</p>
+              <p className="text-xs text-ink-secondary mt-1">Enter your new password (at least 6 characters) to finish recovery.</p>
             </div>
             {recoveryMsg && (
-              <div className={`text-xs px-3 py-2 rounded-lg border ${
+              <div className={`text-xs px-3 py-2 rounded-none border ${
  recoveryMsg.type === 'error'
-                  ? 'border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400'
-                  : 'border-emerald-500/30 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400'
+                  ? 'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
+                  : 'border-status-success/50 bg-status-success/15  text-status-success dark:text-status-success'
               }`}>
                 {recoveryMsg.text}
               </div>
@@ -3421,20 +3421,20 @@ export default function App() {
  value={newPassword}
  onChange={(e) => setNewPassword(e.target.value)}
  placeholder="New password"
- className="w-full h-9 px-3 rounded-lg border border-line bg-zinc-50 dark:bg-zinc-950 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+ className="w-full h-9 px-3 rounded-none border border-line bg-surface-elevated text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/30"
               />
               <div className="flex items-center justify-end gap-2">
                 <button
  type="button"
  onClick={() => setRecoveryOpen(false)}
- className="h-8 px-3 rounded-lg border border-line text-xs font-medium text-ink-secondary"
+ className="h-8 px-3 rounded-none border border-line text-xs font-medium text-ink-secondary"
                 >
  Cancel
                 </button>
                 <button
  type="submit"
  disabled={recoveryLoading}
- className="h-8 px-4 rounded-lg bg-brand hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-medium"
+ className="h-8 px-4 rounded-none bg-brand hover:bg-brand disabled:opacity-60 text-white text-xs font-medium"
                 >
                   {recoveryLoading ? 'Updating…' : 'Update password'}
                 </button>
@@ -3445,7 +3445,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-lg border border-line bg-surface-secondary shadow-lg text-xs font-medium text-ink-primary">
+        <div className="fixed bottom-5 right-5 z-50 px-3.5 py-2 rounded-none border border-line bg-surface-secondary text-xs font-medium text-ink-primary">
           {toast}
         </div>
       )}

@@ -1,904 +1,676 @@
-import React, { Suspense, useEffect, useRef, useState } from 'react'
-import {
- AlertTriangle,
- ArrowRight,
- CheckCircle2,
- Clock,
- Code2,
- Compass,
- FileCheck2,
- Flame,
- Layers,
- Loader2,
- Menu,
- Mic,
- RefreshCw,
- ShieldCheck,
- Smartphone,
- Sparkles,
- Target,
- TrendingUp,
- X,
- XCircle,
-} from 'lucide-react'
+import React, { useEffect, useRef, useState } from 'react'
+import { ArrowRight, Check, Loader2, Menu, X } from 'lucide-react'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { ThemeToggle } from './ThemeToggle'
 
-// Lazy-load the Three.js 3D Intelligence Core so core landing UI paints instantaneously
-const IntelligenceCore3D = React.lazy(() => import('./IntelligenceCore3D'))
-
 export interface PendingAccount {
- name: string
- email: string
- isDemo?: boolean
+  name: string
+  email: string
+  isDemo?: boolean
 }
 
 interface AuthScreenProps {
- onDemoLogin: (name: string) => void
- pendingAccount?: PendingAccount | null
- onContinuePending?: () => void
- onDismissPending?: () => void
+  onDemoLogin: (name: string) => void
+  pendingAccount?: PendingAccount | null
+  onContinuePending?: () => void
+  onDismissPending?: () => void
 }
 
 const DEMO_Q = {
- tag: 'Quant · Profit & Loss Trap',
- phase: 'P3 · Hard',
- prompt:
-    'A shopkeeper marks up an item by 40% above cost price and offers two successive discounts of 15% and 10%. What is the net profit or loss percentage?',
- options: ['15.0% profit', '7.1% profit', '10.6% profit', '2.8% loss'],
- answer: 1,
- explanation:
-    'Let CP = 100. Marked price = 140. After 15% discount: 140 × 0.85 = 119. After 10% discount: 119 × 0.90 = 107.1. Net profit = 7.1% (common trap: adding discounts as 25% gives 5%, not compounding them).',
+  tag: 'SPECIMEN · QUANT / P3 HARD',
+  target: 'TARGET 75s',
+  prompt:
+    'A shopkeeper marks up an item by 40% above cost price and applies successive discounts of 15% and 10%. What is the net profit percentage?',
+  options: ['15.0% profit', '7.1% profit', '10.6% profit', '2.8% loss'],
+  answer: 1,
+  explanation: '100 → 140 × 0.85 = 119 → 119 × 0.90 = 107.1. Net profit = 7.1%.',
 }
 
-const PHASES = [
-  { id: 'P1', name: 'Foundation', target: '45s / Q', height: 'lg:mt-16', accent: 'from-cyan-500/20 to-transparent border-cyan-400/25', desc: 'Core concepts & clean logic without trivial arithmetic.' },
-  { id: 'P2', name: 'Standard', target: '60s / Q', height: 'lg:mt-10', accent: 'from-indigo-500/25 to-transparent border-indigo-400/30', desc: 'Multi-step TCS NQT & Wipro level deductions with distractors.' },
-  { id: 'P3', name: 'Hard', target: '75s / Q', height: 'lg:mt-5', accent: 'from-violet-500/25 to-transparent border-violet-400/30', desc: 'TCS Advanced, Deloitte & edge-case traps under time pressure.' },
-  { id: 'P4', name: 'Elite', target: '90s / Q', height: 'lg:mt-0', accent: 'from-emerald-500/25 to-transparent border-emerald-400/30', desc: 'Infosys DSE / SP & GCC-grade critical thinking mastery.' },
+const CHAPTERS = [
+  {
+    num: '01',
+    title: 'Adaptive phases',
+    body: 'P1 Foundation through P4 Elite shift automatically from recent accuracy and solving speed — without manual toggling.',
+  },
+  {
+    num: '02',
+    title: 'Verified mock patterns',
+    body: 'Timed sectional exams for TCS, Infosys, Wipro, Deloitte, and HCLTech with explicit source dates and simulation labels.',
+  },
+  {
+    num: '03',
+    title: 'Isolated coding runner',
+    body: 'Execute JavaScript solutions inside a timeout-guarded Web Worker against visible and hidden test cases.',
+  },
+  {
+    num: '04',
+    title: 'Evidence-based errors',
+    body: 'Spaced repetition and mistake classification run only when sufficient attempt history exists to support them.',
+  },
 ]
 
-const COMPANIES = ['TCS NQT', 'Infosys DSE / SP', 'Deloitte NLA', 'Wipro Elite NTH', 'HCLTech GET', 'GCC & AI Roles']
+const COMPANIES = [
+  { name: 'TCS NQT', track: 'Numerical, Reasoning, Verbal, Coding', status: 'Pattern documented' },
+  { name: 'Infosys SE / DSE / SP', track: 'Logical, Mathematical, Pseudocode, Verbal', status: 'Pattern documented' },
+  { name: 'Wipro Elite NTH', track: 'Aptitude, Written Comm (200–260w), Coding', status: 'Pattern documented' },
+  { name: 'Deloitte NLA', track: 'Quants, Logical, Language, Computer Fundamentals', status: 'Pattern documented' },
+  { name: 'HCLTech GET', track: 'Quantitative, Logical, Verbal, Technical MCQs', status: 'Pattern documented' },
+]
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({
- onDemoLogin,
- pendingAccount,
- onContinuePending,
- onDismissPending,
+  onDemoLogin,
+  pendingAccount,
+  onContinuePending,
+  onDismissPending,
 }) => {
- const [authOpen, setAuthOpen] = useState(false)
- const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
- const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signup')
- const [email, setEmail] = useState('')
- const [password, setPassword] = useState('')
- const [fullName, setFullName] = useState('')
- const [loading, setLoading] = useState(false)
- const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
- const [demoPick, setDemoPick] = useState<number | null>(null)
- const modalCloseRef = useRef<HTMLButtonElement>(null)
- const prevFocusRef = useRef<HTMLElement | null>(null)
+  const [authOpen, setAuthOpen] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>('signup')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
+  const [demoPick, setDemoPick] = useState<number | null>(1)
+  const modalCloseRef = useRef<HTMLButtonElement>(null)
+  const prevFocusRef = useRef<HTMLElement | null>(null)
 
- useEffect(() => {
- const onKey = (e: KeyboardEvent) => {
- if (e.key === 'Escape') {
- setAuthOpen(false)
- setMobileMenuOpen(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAuthOpen(false)
+        setMobileMenuOpen(false)
       }
     }
- window.addEventListener('keydown', onKey)
- return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
- useEffect(() => {
- if (authOpen) {
- prevFocusRef.current = document.activeElement as HTMLElement | null
- setTimeout(() => modalCloseRef.current?.focus(), 10)
+  useEffect(() => {
+    if (authOpen) {
+      prevFocusRef.current = document.activeElement as HTMLElement | null
+      setTimeout(() => modalCloseRef.current?.focus(), 10)
     } else if (prevFocusRef.current) {
- prevFocusRef.current.focus()
- prevFocusRef.current = null
+      prevFocusRef.current.focus()
+      prevFocusRef.current = null
     }
   }, [authOpen])
 
- const openModal = (nextMode: 'signin' | 'signup' | 'forgot') => {
- setMode(nextMode)
- setMessage(null)
- setMobileMenuOpen(false)
- setAuthOpen(true)
+  const openModal = (nextMode: 'signin' | 'signup' | 'forgot') => {
+    setMode(nextMode)
+    setMessage(null)
+    setMobileMenuOpen(false)
+    setAuthOpen(true)
   }
 
- const handleSubmit = async (e: React.FormEvent) => {
- e.preventDefault()
- setMessage(null)
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setMessage(null)
 
- if (!isSupabaseConfigured || !supabase) {
- if (mode === 'forgot') {
- setMessage({ type: 'error', text: 'Password recovery requires Supabase Auth to be configured.' })
- return
+    if (!isSupabaseConfigured || !supabase) {
+      if (mode === 'forgot') {
+        setMessage({ type: 'error', text: 'Password recovery requires Supabase Auth to be configured.' })
+        return
       }
- onDemoLogin(fullName.trim() || email.split('@')[0] || 'Candidate')
- return
+      onDemoLogin(fullName.trim() || email.split('@')[0] || 'Candidate')
+      return
     }
 
- setLoading(true)
- try {
- if (mode === 'forgot') {
- const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
- redirectTo: window.location.origin,
+    setLoading(true)
+    try {
+      if (mode === 'forgot') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: window.location.origin,
         })
- if (error) throw error
- setMessage({
- type: 'success',
- text: 'Password reset link sent! Check your email inbox (and spam folder).',
+        if (error) throw error
+        setMessage({
+          type: 'success',
+          text: 'Password reset link sent. Check your inbox and spam folder.',
         })
       } else if (mode === 'signup') {
- const { error } = await supabase.auth.signUp({
- email: email.trim(),
- password,
- options: { data: { full_name: fullName.trim() || email.split('@')[0] } },
+        const { error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { display_name: fullName.trim() || email.split('@')[0] },
+            emailRedirectTo: window.location.origin,
+          },
         })
- if (error) throw error
- setMessage({
- type: 'success',
- text: 'Account created! Check your inbox to verify your email, or sign in right away.',
+        if (error) throw error
+        setMessage({
+          type: 'success',
+          text: 'Account created. Confirm your email if prompted, or sign in directly.',
         })
       } else {
- const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
- if (error) throw error
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        })
+        if (error) throw error
       }
     } catch (err: any) {
- setMessage({ type: 'error', text: err.message || 'Authentication failed.' })
+      setMessage({ type: 'error', text: err?.message || 'Authentication failed. Try again.' })
     } finally {
- setLoading(false)
+      setLoading(false)
     }
   }
 
- const handleGoogle = async () => {
- if (!supabase) {
- onDemoLogin('Candidate')
- return
+  const handleGoogle = async () => {
+    setMessage(null)
+    if (!isSupabaseConfigured || !supabase) {
+      onDemoLogin('Candidate')
+      return
     }
- setLoading(true)
- const { error } = await supabase.auth.signInWithOAuth({
- provider: 'google',
- options: { redirectTo: window.location.origin },
+    setLoading(true)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
     })
- if (error) {
- setMessage({ type: 'error', text: error.message })
- setAuthOpen(true)
- setLoading(false)
+    if (error) {
+      setMessage({ type: 'error', text: error.message })
+      setLoading(false)
     }
   }
 
- return (
-    <div className="min-h-screen bg-surface-bg text-ink-primary relative overflow-x-clip">
-      {/* Ambient Obsidian lighting & subtle geometric grid */}
-      <div
- aria-hidden="true"
- className="pointer-events-none fixed inset-x-0 top-0 h-[720px]"
- style={{
- background:
-            'radial-gradient(ellipse 55% 48% at 72% 18%, rgba(34,211,238,0.12), transparent 65%), radial-gradient(ellipse 55% 50% at 24% -6%, rgba(99,102,241,0.18), rgba(139,92,246,0.06) 42%, transparent 72%)',
-        }}
-      />
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 theme-grid opacity-80" />
-
-      {/* Translucent Sticky Navbar */}
-      <header className="sticky top-0 z-30 border-b border-line bg-surface-bg/75 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-          <a href="#" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand/15 to-surface-elevated text-brand-contrast flex items-center justify-center shadow-lg shadow-surface">
-              <Compass className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
-            </div>
-            <span className="font-display text-[15px] font-semibold tracking-tight text-ink-primary">
- Placement Quest
+  return (
+    <div className="min-h-screen bg-surface-bg text-ink-primary flex flex-col">
+      {/* Hairline Sticky Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-line bg-surface-bg">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 h-14 flex items-center justify-between gap-4">
+          <a href="#top" className="inline-flex items-center gap-2.5 text-sm font-semibold tracking-tight text-ink-primary">
+            <span className="w-[18px] h-[18px] border border-ink-primary relative inline-block shrink-0" aria-hidden="true">
+              <span className="absolute inset-[4px] bg-brand block" />
             </span>
+            <span>Placement Quest</span>
           </a>
 
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-xs font-medium text-ink-secondary">
-            <a href="#preview" className="hover:text-ink-primary transition">
- Live Preview
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-7 text-xs text-ink-secondary">
+            <a href="#methodology" className="hover:text-ink-primary transition-colors">
+              Methodology
             </a>
-            <a href="#features" className="hover:text-ink-primary transition">
- Features
+            <a href="#patterns" className="hover:text-ink-primary transition-colors">
+              Mock Patterns
             </a>
-            <a href="#phases" className="hover:text-ink-primary transition">
- Prep Phases
-            </a>
-            <a href="#companies" className="hover:text-ink-primary transition">
- 2027 Drives
+            <a href="#workflow" className="hover:text-ink-primary transition-colors">
+              Workflow
             </a>
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden md:flex items-center gap-2">
             <ThemeToggle />
             <button
- type="button"
- onClick={() => openModal('signin')}
- className="h-9 px-3.5 rounded-lg text-xs font-medium text-ink-secondary hover:text-ink-primary hover:bg-surface-elevated transition"
+              type="button"
+              onClick={() => openModal('signin')}
+              className="btn-secondary h-9 px-3.5 text-xs font-medium"
             >
- Sign in
+              Sign in
             </button>
             <button
- type="button"
- onClick={() => openModal('signup')}
- className="h-9 px-4 rounded-lg bg-brand hover:opacity-90 text-white text-xs font-medium shadow-lg shadow-surface transition inline-flex items-center gap-1.5"
+              type="button"
+              onClick={() => openModal('signup')}
+              className="btn-primary h-9 px-4 text-xs font-medium"
             >
- Start free <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              Start session
             </button>
           </div>
 
           <div className="flex items-center gap-2 md:hidden">
             <ThemeToggle />
             <button
- type="button"
- onClick={() => setMobileMenuOpen((v) => !v)}
- aria-label="Toggle navigation menu"
- aria-expanded={mobileMenuOpen}
- className="md:hidden min-h-[40px] min-w-[40px] rounded-lg border border-line bg-surface-secondary/80 flex items-center justify-center text-ink-primary"
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              className="btn-secondary h-9 w-9 inline-flex items-center justify-center"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
 
-        {/* Mobile Nav Sheet */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-line bg-surface-bg/95 backdrop-blur-xl px-4 py-4 space-y-3">
-            <div className="flex flex-col space-y-1 text-sm text-ink-secondary">
-              {[
- ['#preview', 'Live Preview'],
- ['#features', 'Features'],
- ['#phases', 'Prep Phases'],
- ['#companies', '2027 Drives'],
-              ].map(([href, label]) => (
-                <a
- key={href}
- href={href}
- onClick={() => setMobileMenuOpen(false)}
- className="py-2.5 px-2 rounded-lg hover:bg-surface-elevated hover:text-ink-primary transition"
-                >
-                  {label}
-                </a>
-              ))}
+          <div className="md:hidden border-t border-line bg-surface-bg px-5 py-4 space-y-3">
+            <div className="flex flex-col text-sm text-ink-secondary">
+              <a href="#methodology" onClick={() => setMobileMenuOpen(false)} className="py-2 border-b border-line hover:text-ink-primary">
+                Methodology
+              </a>
+              <a href="#patterns" onClick={() => setMobileMenuOpen(false)} className="py-2 border-b border-line hover:text-ink-primary">
+                Mock Patterns
+              </a>
+              <a href="#workflow" onClick={() => setMobileMenuOpen(false)} className="py-2 hover:text-ink-primary">
+                Workflow
+              </a>
             </div>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-line">
-              <button
- type="button"
- onClick={() => openModal('signin')}
- className="min-h-[42px] rounded-lg border border-line text-xs font-medium text-ink-primary"
-              >
- Sign in
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button type="button" onClick={() => openModal('signin')} className="btn-secondary h-10 text-xs font-medium">
+                Sign in
               </button>
-              <button
- type="button"
- onClick={() => openModal('signup')}
- className="min-h-[42px] rounded-lg bg-brand text-xs font-medium text-white"
-              >
- Start free
+              <button type="button" onClick={() => openModal('signup')} className="btn-primary h-10 text-xs font-medium">
+                Start session
               </button>
             </div>
           </div>
         )}
       </header>
 
-      <main className="relative z-10">
+      <main id="top" className="flex-1">
+        {/* Saved-Session Confirmation Strip (Never auto-enters without permission) */}
         {pendingAccount && onContinuePending && onDismissPending && (
-          <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6" aria-label="Saved session confirmation">
-            <div className="rounded-2xl border border-brand/40 bg-surface-secondary/90 backdrop-blur-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl shadow-surface">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-xl bg-brand/20 border border-brand/30 flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-5 h-5 text-brand" aria-hidden="true" />
+          <section aria-label="Saved session confirmation" className="border-b border-line bg-surface-secondary">
+            <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-brand">
+                  Saved session detected
                 </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-ink-primary truncate">
- Saved session found: {pendingAccount.name}
-                  </p>
-                  <p className="text-xs text-ink-secondary truncate">
-                    {pendingAccount.email} · {pendingAccount.isDemo ? 'Local preview' : 'Supabase cloud'} — confirm before opening your workspace.
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-ink-primary truncate mt-0.5">
+                  {pendingAccount.name}{' '}
+                  <span className="font-mono text-xs text-ink-secondary">
+                    · {pendingAccount.email} · {pendingAccount.isDemo ? 'Local preview' : 'Supabase cloud'}
+                  </span>
+                </p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
- type="button"
- onClick={onDismissPending}
- className="min-h-[40px] px-3.5 rounded-lg border border-line hover:bg-surface-elevated text-xs font-medium text-ink-secondary hover:text-ink-primary transition"
-                >
- Sign out / Switch
+                <button type="button" onClick={onDismissPending} className="btn-secondary h-9 px-3.5 text-xs font-medium">
+                  Sign out / Switch
                 </button>
                 <button
- type="button"
- onClick={onContinuePending}
- className="min-h-[40px] px-4 rounded-lg bg-brand hover:opacity-90 text-xs font-medium text-white shadow-lg shadow-surface transition inline-flex items-center gap-1.5"
+                  type="button"
+                  onClick={onContinuePending}
+                  className="btn-primary h-9 px-4 text-xs font-medium inline-flex items-center gap-1.5"
                 >
- Continue <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  Continue <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             </div>
           </section>
         )}
 
-        {/* Asymmetric 2-Column 3D Hero */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 lg:pt-20 pb-16 lg:pb-24">
-          <div className="grid lg:grid-cols-[1.08fr_0.92fr] gap-10 lg:gap-6 items-center">
-            {/* Left Copy — completely independent of the 3D canvas */}
-            <div className="animate-reveal space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-line bg-surface-secondary/80 text-[11px] font-medium text-ink-secondary backdrop-blur-md">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399]" aria-hidden="true" />
- Built for 2027 Campus Drives · Resets daily at 5:00 AM IST
+        {/* Asymmetric 58/42 Editorial Hero + Live Interactive Specimen */}
+        <section className="border-b border-line">
+          <div className="max-w-[1360px] mx-auto grid lg:grid-cols-[1.16fr_0.84fr]">
+            <div className="px-5 sm:px-8 py-12 lg:py-20 flex flex-col justify-between gap-10">
+              <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[11px] uppercase tracking-[0.09em] text-ink-secondary">
+                <span>Drive Cycle 2027</span>
+                <span>Reset 05:00 IST</span>
               </div>
 
-              <h1 className="font-display text-4xl sm:text-5xl xl:text-[62px] font-bold tracking-[-0.03em] leading-[1.04] text-ink-primary">
- Master campus drives with{' '}
-                <span className="bg-brand bg-clip-text text-transparent">
- adaptive intelligence.
-                </span>
-              </h1>
+              <div className="space-y-6">
+                <h1 className="text-[38px] sm:text-[52px] xl:text-[62px] font-medium leading-[0.98] tracking-[-0.04em] text-ink-primary">
+                  Structured campus placement preparation without the noise.
+                </h1>
+                <p className="text-sm sm:text-base text-ink-secondary leading-relaxed max-w-[54ch]">
+                  Adaptive aptitude drilling, verified exam patterns for TCS, Infosys, Wipro, Deloitte, and HCLTech,
+                  an isolated coding sandbox, and evidence-based error tracking — unified in one quiet workspace.
+                </p>
+              </div>
 
-              <p className="max-w-xl mx-auto lg:mx-0 text-sm sm:text-base text-ink-secondary leading-relaxed">
- Exam-grade AI aptitude sets, company mock simulations for TCS, Infosys, Wipro, Deloitte &amp; HCLTech,
- an isolated coding sandbox, and evidence-based Error Track Analysis — synced across phone and laptop.
-              </p>
-
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
                 <button
- type="button"
- onClick={() => openModal('signup')}
- className="min-h-[44px] px-6 rounded-xl bg-brand hover:opacity-90 text-white text-sm font-medium shadow-lg shadow-surface inline-flex items-center gap-2 transition"
+                  type="button"
+                  onClick={() => openModal('signup')}
+                  className="btn-primary h-11 px-6 text-xs sm:text-sm font-medium inline-flex items-center gap-2"
                 >
- Start free <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  Open Practice Arena <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
                 <button
- type="button"
- onClick={handleGoogle}
- className="min-h-[44px] px-5 rounded-xl border border-line bg-surface-secondary/90 hover:bg-surface-elevated text-ink-primary text-sm font-medium inline-flex items-center gap-2.5 transition"
+                  type="button"
+                  onClick={handleGoogle}
+                  className="btn-secondary h-11 px-5 text-xs sm:text-sm font-medium"
                 >
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                    <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8.7 12 .7 7.4.7 3.5 3.3 1.6 7.1l3.6 2.8C6.1 7.1 8.8 5 12 5z" />
-                    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
-                    <path fill="#FBBC05" d="M5.2 14.1c-.2-.6-.4-1.3-.4-2.1s.1-1.4.4-2.1L1.6 7.1C.6 9.1 0 11.4 0 14s.6 4.9 1.6 6.9l3.6-2.8z" />
-                    <path fill="#34A853" d="M12 23.3c3.2 0 6-1.1 8-2.9l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.2 0-5.9-2.1-6.8-5l-3.6 2.8C3.5 20.7 7.4 23.3 12 23.3z" />
-                  </svg>
- Continue with Google
+                  Continue with Google
                 </button>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-x-6 gap-y-2 pt-2 text-[11px] font-mono text-ink-secondary">
-                <span className="inline-flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#34D399]" aria-hidden="true" /> Free forever
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-brand" aria-hidden="true" /> Sandboxed coding runner
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Smartphone className="w-3.5 h-3.5 text-brand" aria-hidden="true" /> Cloud synced
+                <span className="font-mono text-[11px] text-ink-secondary sm:ml-2">
+                  Syncs via Supabase · Free tier
                 </span>
               </div>
             </div>
 
-            {/* Right Interactive 3D Intelligence Core */}
-            <div className="relative h-[320px] sm:h-[390px] lg:h-[460px] w-full flex items-center justify-center">
-              <div
- aria-hidden="true"
- className="pointer-events-none absolute w-[78%] h-[78%] rounded-full blur-3xl opacity-35"
- style={{
- background: 'radial-gradient(circle, rgba(99,102,241,0.55) 0%, rgba(34,211,238,0.28) 48%, transparent 72%)',
-                }}
-              />
-              <Suspense
- fallback={
-                  <div className="w-56 h-56 rounded-full border border-indigo-500/30 bg-surface-secondary/50 flex items-center justify-center animate-float-slow">
-                    <Compass className="w-12 h-12 text-brand/70" />
-                  </div>
-                }
-              >
-                <IntelligenceCore3D className="w-full h-full" />
-              </Suspense>
-
-              {/* Subtle spatial orbit legend chips */}
-              <div className="pointer-events-none hidden sm:flex items-center gap-2 px-3 py-1 rounded-full glass-panel text-[10px] font-mono text-ink-secondary absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand" /> Aptitude
-                <span className="w-1.5 h-1.5 rounded-full bg-brand ml-1.5" /> Coding
-                <span className="w-1.5 h-1.5 rounded-full bg-brand ml-1.5" /> Verbal
-                <span className="w-1.5 h-1.5 rounded-full bg-[#34D399] ml-1.5" /> Core CS
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Live Practice Preview */}
-        <section id="preview" className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 lg:pb-28">
-          <div className="glass-panel rounded-2xl overflow-hidden shadow-2xl shadow-black/60">
-            <div className="px-4 sm:px-5 py-3 border-b border-line flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-secondary bg-surface-secondary/70">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                <span className="w-2.5 h-2.5 rounded-full bg-slate-700" />
-                <span className="ml-2 text-ink-primary/80">Interactive Live Question Preview</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded bg-brand/15 text-brand border border-brand/30 inline-flex items-center gap-1">
-                  <Sparkles className="w-2.5 h-2.5" aria-hidden="true" /> Exam-Grade Sample
-                </span>
-                <span className="hidden sm:inline px-2 py-0.5 rounded border border-line text-ink-secondary">
-                  {DEMO_Q.phase}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid lg:grid-cols-[1.52fr_1fr] divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80">
-              {/* Keep answer options flat and crystal-clear for readability */}
-              <div className="p-5 sm:p-7 space-y-5 bg-surface-secondary/75">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="font-mono text-brand font-medium">{DEMO_Q.tag}</span>
-                  <span className="font-mono text-ink-secondary inline-flex items-center gap-1">
-                    <Clock className="w-3 h-3" aria-hidden="true" /> target 75s
-                  </span>
+            {/* Right Column: Real Interactive Specimen Question */}
+            <div className="border-t lg:border-t-0 lg:border-l border-line bg-surface-secondary px-5 sm:px-8 py-10 lg:py-12 flex flex-col justify-between gap-8">
+              <div>
+                <div className="flex items-center justify-between border-b border-line pb-3 font-mono text-[11px] uppercase tracking-[0.06em] text-ink-secondary">
+                  <span>{DEMO_Q.tag}</span>
+                  <span>{DEMO_Q.target}</span>
                 </div>
 
-                <p className="text-sm sm:text-[15px] font-medium leading-relaxed text-ink-primary">
+                <p className="text-[15px] leading-[1.6] text-ink-primary mt-5 mb-6">
                   {DEMO_Q.prompt}
                 </p>
 
-                <div className="grid sm:grid-cols-2 gap-2.5">
+                <div role="radiogroup" aria-label="Sample placement question options">
                   {DEMO_Q.options.map((opt, idx) => {
- const chosen = demoPick === idx
- const right = idx === DEMO_Q.answer
- let cls =
-                      'border-line bg-surface-bg/70 hover:border-brand/70 text-ink-primary'
- if (demoPick !== null) {
- if (right)
- cls = 'border-[#34D399]/70 bg-[#34D399]/10 text-[#34D399]'
- else if (chosen)
- cls = 'border-[#FB7185]/70 bg-[#FB7185]/10 text-[#FB7185]'
- else cls = 'border-line bg-surface-bg/40 text-ink-secondary opacity-55'
-                    }
- return (
+                    const picked = demoPick === idx
+                    const isRight = idx === DEMO_Q.answer
+                    return (
                       <button
- type="button"
- key={opt}
- onClick={() => setDemoPick(idx)}
- className={`min-h-[44px] text-left px-3.5 py-2.5 rounded-lg border text-xs font-medium flex items-center justify-between gap-2 transition ${cls}`}
+                        key={opt}
+                        type="button"
+                        role="radio"
+                        aria-checked={picked}
+                        onClick={() => setDemoPick(idx)}
+                        className={`w-full text-left border-t border-line last:border-b px-3 py-3.5 flex items-center justify-between gap-3 text-[13px] transition-colors ${
+                          picked
+                            ? 'bg-brand-muted border-l-2 border-l-brand pl-4 text-ink-primary'
+                            : 'hover:bg-surface-elevated text-ink-primary'
+                        }`}
                       >
-                        <span>
-                          <span className="font-mono text-ink-secondary mr-2">{idx + 1}</span>
-                          {opt}
+                        <span className="flex items-center gap-2.5">
+                          <span className={picked ? 'font-medium' : ''}>{opt}</span>
+                          {picked && isRight && (
+                            <span className="font-mono text-[11px] text-status-success inline-flex items-center gap-1">
+                              <Check className="w-3 h-3" aria-hidden="true" /> Correct
+                            </span>
+                          )}
+                          {picked && !isRight && (
+                            <span className="font-mono text-[11px] text-status-error">
+                              Try again
+                            </span>
+                          )}
                         </span>
-                        {demoPick !== null && right && <CheckCircle2 className="w-4 h-4 text-[#34D399] shrink-0" />}
-                        {demoPick !== null && chosen && !right && <XCircle className="w-4 h-4 text-[#FB7185] shrink-0" />}
+                        <span className="font-mono text-[11px] text-ink-secondary">{idx + 1}</span>
                       </button>
                     )
                   })}
                 </div>
 
                 {demoPick !== null && (
-                  <div className="p-3.5 rounded-lg border border-line bg-surface-bg/80 text-xs text-ink-secondary leading-relaxed flex flex-col gap-2">
-                    <div>
-                      <span className="font-semibold text-ink-primary">Explanation: </span>
-                      {DEMO_Q.explanation}
-                    </div>
-                    <button
- type="button"
- onClick={() => openModal('signup')}
- className="self-start text-brand font-medium hover:underline inline-flex items-center gap-1"
-                    >
- Unlock your daily personalized set <ArrowRight className="w-3 h-3" />
-                    </button>
-                  </div>
+                  <p className="mt-4 font-mono text-[11px] leading-relaxed text-ink-secondary">
+                    {demoPick === DEMO_Q.answer
+                      ? DEMO_Q.explanation
+                      : 'Hint: successive discounts compound multiplicatively (0.85 × 0.90), not additively.'}
+                  </p>
                 )}
               </div>
 
-              {/* Error Track Analysis Preview — explicitly marked illustrative */}
-              <div className="p-5 sm:p-7 bg-surface-bg/65 space-y-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 text-[#FB7185]" aria-hidden="true" />
- Error Track Analysis
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-[#FBBF24]/30 text-[#FBBF24] bg-[#FBBF24]/10">
- Illustrative Data
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5 text-xs">
-                  <div className="rounded-xl border border-line bg-surface-elevated/70 p-3">
-                    <div className="text-[10px] font-mono text-ink-secondary">Avg Solve Speed</div>
-                    <div className="text-lg font-semibold font-mono text-ink-primary mt-0.5 tabular-nums">41s</div>
-                  </div>
-                  <div className="rounded-xl border border-line bg-surface-elevated/70 p-3">
-                    <div className="text-[10px] font-mono text-ink-secondary">Active Streak</div>
-                    <div className="text-lg font-semibold font-mono text-ink-primary mt-0.5 inline-flex items-center gap-1 tabular-nums">
-                      <Flame className="w-3.5 h-3.5 text-[#FBBF24]" aria-hidden="true" /> 12d
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary">
- Example Weak Topics
-                  </div>
-                  {[
-                    { name: 'SQL · Indexing Traps', pct: 62, color: 'bg-[#FB7185]' },
-                    { name: 'Seating · Circular', pct: 48, color: 'bg-[#FBBF24]' },
-                    { name: 'Profit & Loss · Discounts', pct: 35, color: 'bg-brand' },
-                  ].map((item) => (
-                    <div key={item.name} className="space-y-1.5">
-                      <div className="flex justify-between text-[11px]">
-                        <span className="text-ink-primary">{item.name}</span>
-                        <span className="font-mono text-ink-secondary tabular-nums">{item.pct}% err</span>
-                      </div>
-                      <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                        <div className={`h-full rounded-full ${item.color} transition-all duration-700`} style={{ width: `${item.pct}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p className="text-[11px] text-ink-secondary leading-relaxed">
- Sample preview only. Once signed in, your dashboard uses your real attempt speed, topic mastery, and spaced repetition queue.
-                </p>
+              <div className="flex items-center justify-between border-t border-line pt-3 font-mono text-[10px] uppercase tracking-[0.06em] text-ink-secondary">
+                <span>Illustrative sample question</span>
+                <span>Click any option</span>
               </div>
             </div>
           </div>
         </section>
 
-        {/* Bento Feature Showcase */}
-        <section id="features" className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 lg:pb-28 space-y-8">
-          <div className="max-w-2xl space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-brand">
- Engineered for outcomes
-            </div>
-            <h2 className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-ink-primary">
- Built to sharpen critical thinking, speed, and precision.
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-6 gap-4">
-            {/* Wide spotlight card */}
-            <div className="md:col-span-4 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 flex flex-col justify-between gap-5">
-              <div className="space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand/15 to-surface-elevated border border-brand/30 flex items-center justify-center text-brand">
-                  <Sparkles className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <h3 className="font-display text-lg font-semibold text-ink-primary">
- Unique daily AI sets with template deduplication
-                </h3>
-                <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed max-w-xl">
- Every student receives fresh exam-grade questions tailored to weak topics — validated strictly and checked against numeric-only clones. Resets cleanly at 5:00 AM IST.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2 text-[10px] font-mono">
-                <span className="px-2.5 py-1 rounded-md border border-line bg-surface-bg/70 text-brand">
- Schema Validated
-                </span>
-                <span className="px-2.5 py-1 rounded-md border border-line bg-surface-bg/70 text-brand">
- Numeric-Template Guard
-                </span>
-                <span className="px-2.5 py-1 rounded-md border border-line bg-surface-bg/70 text-[#34D399]">
- 5:00 AM IST Reset
-                </span>
-              </div>
-            </div>
-
-            <div className="md:col-span-2 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center text-brand">
-                <Code2 className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">Isolated Coding Arena</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Practice campus coding problems with hidden test cases executed inside a timeout-guarded Web Worker sandbox.
-              </p>
-            </div>
-
-            <div className="md:col-span-2 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center text-[#A78BFA]">
-                <FileCheck2 className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">Company Mock Exams</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Configurable sectional timers for TCS, Infosys, Wipro, Deloitte &amp; HCLTech with transparent pattern sources.
-              </p>
-            </div>
-
-            <div className="md:col-span-2 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FB7185]/15 border border-[#FB7185]/30 flex items-center justify-center text-[#FB7185]">
-                <Target className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">Error Track Analysis</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Evidence-based diagnostics separating Rushed, Time Pressure, Concept Gap &amp; Trap errors with spaced repetition.
-              </p>
-            </div>
-
-            <div className="md:col-span-2 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#34D399]/15 border border-[#34D399]/30 flex items-center justify-center text-[#34D399]">
-                <Mic className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">Speaking &amp; Essay Guard</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Live filler detector, JAM &amp; HR timers, plus a Wipro-style 200–260 word formal essay checker.
-              </p>
-            </div>
-
-            <div className="md:col-span-3 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-brand/15 border border-brand/30 flex items-center justify-center text-brand">
-                <Layers className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">4-Phase adaptive mastery</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Unlock Foundation → Standard → Hard → Elite progressively as your verified accuracy reaches 70%+, with calibrated solve-time targets per phase.
-              </p>
-            </div>
-
-            <div className="md:col-span-3 glass-panel rounded-2xl p-6 hover:-translate-y-0.5 transition duration-200 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#FBBF24]/15 border border-[#FBBF24]/30 flex items-center justify-center text-[#FBBF24]">
-                <TrendingUp className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <h3 className="font-display text-base font-semibold text-ink-primary">Cross-device cloud sync</h3>
-              <p className="text-xs text-ink-secondary leading-relaxed">
- Offline-resilient attempt queueing and session restoration keep your streaks, mock reports, and weak-topic plans synced between phone and laptop.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Ascending 4-Phase Dimensional Roadmap */}
-        <section id="phases" className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 lg:pb-28 space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-brand mb-2">
- Adaptive progression
-              </div>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-ink-primary">
- Four ascending phases to drive-ready mastery
-              </h2>
-            </div>
-            <span className="text-xs text-ink-secondary">70% accuracy unlocks the next tier</span>
-          </div>
-
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            {PHASES.map((p) => (
-              <div
- key={p.id}
- className={`rounded-2xl border bg-gradient-to-b ${p.accent} bg-surface-secondary/90 p-5 space-y-2.5 shadow-xl shadow-black/40 hover:-translate-y-1 transition duration-200 ${p.height}`}
+        {/* Numbered 01–04 Methodology Strip */}
+        <section id="methodology" className="border-b border-line">
+          <div className="max-w-[1360px] mx-auto grid sm:grid-cols-2 lg:grid-cols-4">
+            {CHAPTERS.map((ch, idx) => (
+              <article
+                key={ch.num}
+                className={`px-5 sm:px-7 py-8 border-b sm:border-b-0 ${
+                  idx < 3 ? 'lg:border-r border-line' : ''
+                } ${idx % 2 === 0 ? 'sm:border-r border-line' : ''} ${
+                  idx < 2 ? 'sm:border-b lg:border-b-0 border-line' : ''
+                }`}
               >
-                <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-ink-primary font-semibold px-2 py-0.5 rounded bg-slate-800/80">{p.id}</span>
-                  <span className="text-ink-secondary">{p.target}</span>
-                </div>
-                <div className="font-display text-base font-semibold text-ink-primary">{p.name}</div>
-                <p className="text-xs text-ink-secondary leading-relaxed">{p.desc}</p>
-              </div>
+                <div className="font-mono text-[11px] text-brand mb-4">{ch.num}</div>
+                <h2 className="text-[15px] font-medium tracking-tight text-ink-primary mb-2">
+                  {ch.title}
+                </h2>
+                <p className="text-[13px] leading-relaxed text-ink-secondary">{ch.body}</p>
+              </article>
             ))}
           </div>
         </section>
 
-        {/* Target Companies */}
-        <section id="companies" className="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
-          <div className="glass-panel rounded-2xl px-6 py-9 text-center space-y-5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-ink-secondary">
- Calibrated for top 2027 campus drives
+        {/* Documented Company Patterns Table */}
+        <section id="patterns" className="border-b border-line bg-surface-secondary">
+          <div className="max-w-[1360px] mx-auto px-5 sm:px-8 py-14">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-line pb-5 mb-2">
+              <div>
+                <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-secondary">
+                  02 · Mock Exam Coverage
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-medium tracking-[-0.03em] text-ink-primary mt-1">
+                  Recruiter patterns inside the arena
+                </h2>
+              </div>
+              <p className="text-xs text-ink-secondary max-w-[42ch]">
+                Official published structure and AI-generated simulation drills are explicitly labeled in every mock report.
+              </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 font-display text-sm sm:text-base font-semibold text-ink-primary/90">
-              {COMPANIES.map((c) => (
-                <span key={c} className="tracking-tight">
-                  {c}
-                </span>
-              ))}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-b border-line font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary">
+                    <th className="py-3 pr-4 font-medium">Company</th>
+                    <th className="py-3 pr-4 font-medium">Exam Sections</th>
+                    <th className="py-3 font-medium text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPANIES.map((c) => (
+                    <tr key={c.name} className="border-b border-line last:border-b-0">
+                      <td className="py-3.5 pr-4 font-medium text-ink-primary whitespace-nowrap">{c.name}</td>
+                      <td className="py-3.5 pr-4 text-ink-secondary">{c.track}</td>
+                      <td className="py-3.5 text-right font-mono text-[11px] text-brand whitespace-nowrap">
+                        {c.status}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-24 text-center space-y-5">
-          <h2 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink-primary">
- Ready for today’s fresh set?
-          </h2>
-          <p className="text-sm text-ink-secondary max-w-md mx-auto">
- Sign in with Google in one click, set your campus drive date, and start tracking measurable readiness today.
-          </p>
-          <button
- type="button"
- onClick={() => openModal('signup')}
- className="min-h-[44px] px-7 rounded-xl bg-brand hover:opacity-90 text-white text-sm font-medium shadow-lg shadow-surface transition inline-flex items-center gap-2"
-          >
- Create free account <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
+        {/* Minimal Workflow Footer CTA */}
+        <section id="workflow" className="max-w-[1360px] mx-auto px-5 sm:px-8 py-14 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div>
+            <div className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink-secondary">
+              Daily cycle · 05:00 AM IST reset
+            </div>
+            <h2 className="text-xl sm:text-2xl font-medium tracking-[-0.02em] text-ink-primary mt-1">
+              Ready to resume your preparation queue?
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button type="button" onClick={() => openModal('signin')} className="btn-secondary h-10 px-4 text-xs font-medium">
+              Sign in
+            </button>
+            <button
+              type="button"
+              onClick={() => openModal('signup')}
+              className="btn-primary h-10 px-5 text-xs font-medium inline-flex items-center gap-1.5"
+            >
+              Create free account <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-line py-7 bg-surface-bg/80">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs text-ink-secondary">
-          <span className="inline-flex items-center gap-2 font-display font-medium text-ink-primary">
-            <Compass className="w-4 h-4 text-brand" aria-hidden="true" /> Placement Quest
-          </span>
-          <span>Obsidian Intelligence · Daily reset at 5:00 AM IST</span>
+      <footer className="border-t border-line py-5">
+        <div className="max-w-[1360px] mx-auto px-5 sm:px-8 flex flex-wrap items-center justify-between gap-3 font-mono text-[11px] text-ink-secondary">
+          <span>Placement Quest · Campus Drive OS</span>
+          <span>Same design tokens on landing &amp; workspace</span>
         </div>
       </footer>
 
-      {/* Frosted-Glass Auth Modal */}
+      {/* Flat Hairline Auth Modal */}
       {authOpen && (
         <div
- className="fixed inset-0 z-50 flex items-center justify-center px-4 bg-surface-bg/75 backdrop-blur-md"
- onClick={() => setAuthOpen(false)}
+          className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4"
+          onClick={() => setAuthOpen(false)}
         >
           <div
- role="dialog"
- aria-modal="true"
- aria-label={mode === 'signup' ? 'Create account' : mode === 'forgot' ? 'Reset password' : 'Sign in'}
- className="relative w-full max-w-[410px] rounded-2xl border border-line bg-surface-secondary/95 p-6 shadow-2xl shadow-black/70 backdrop-blur-xl"
- onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="auth-modal-title"
+            className="w-full max-w-md bg-surface-secondary border border-line p-6 sm:p-7"
+            onClick={(e) => e.stopPropagation()}
           >
-            <button
- ref={modalCloseRef}
- type="button"
- onClick={() => setAuthOpen(false)}
- className="absolute right-4 top-4 min-h-[34px] min-w-[34px] rounded-md flex items-center justify-center text-ink-secondary hover:text-ink-primary hover:bg-surface-elevated transition"
- aria-label="Close authentication modal"
-            >
-              <X className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-2.5 mb-5">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-brand/15 to-surface-elevated text-brand-contrast flex items-center justify-center">
-                <Compass className="w-4 h-4" strokeWidth={2.2} />
-              </div>
+            <div className="flex items-start justify-between border-b border-line pb-4 mb-5">
               <div>
-                <h3 className="font-display text-sm font-semibold text-ink-primary">
-                  {mode === 'forgot'
-                    ? 'Reset your password'
-                    : mode === 'signup'
-                    ? 'Create your account'
-                    : 'Welcome back'}
-                </h3>
-                <p className="text-[11px] text-ink-secondary">
-                  {mode === 'forgot'
-                    ? 'We will email you a recovery link'
-                    : mode === 'signup'
-                    ? 'Start your daily placement streak'
-                    : 'Sign in to continue practicing'}
-                </p>
+                <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-secondary">
+                  Account Access
+                </div>
+                <h2 id="auth-modal-title" className="text-lg font-medium tracking-tight text-ink-primary mt-0.5">
+                  {mode === 'signup'
+                    ? 'Create account'
+                    : mode === 'signin'
+                    ? 'Sign in to workspace'
+                    : 'Reset password'}
+                </h2>
               </div>
+              <button
+                ref={modalCloseRef}
+                type="button"
+                onClick={() => setAuthOpen(false)}
+                aria-label="Close authentication modal"
+                className="btn-secondary h-8 w-8 inline-flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {message && (
-              <div
- role="alert"
- className={`mb-4 rounded-lg px-3 py-2 text-xs border ${
- message.type === 'error'
-                    ? 'border-[#FB7185]/40 bg-[#FB7185]/10 text-[#FB7185]'
-                    : 'border-[#34D399]/40 bg-[#34D399]/10 text-[#34D399]'
-                }`}
-              >
-                {message.text}
+            {mode !== 'forgot' && (
+              <div className="grid grid-cols-2 border border-line mb-5 text-xs font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin')
+                    setMessage(null)
+                  }}
+                  className={`py-2 transition-colors ${
+                    mode === 'signin'
+                      ? 'bg-ink-primary text-surface-bg'
+                      : 'bg-surface-bg text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signup')
+                    setMessage(null)
+                  }}
+                  className={`py-2 border-l border-line transition-colors ${
+                    mode === 'signup'
+                      ? 'bg-ink-primary text-surface-bg'
+                      : 'bg-surface-bg text-ink-secondary hover:text-ink-primary'
+                  }`}
+                >
+                  Sign up
+                </button>
               </div>
             )}
 
-            <button
- type="button"
- onClick={handleGoogle}
- disabled={loading}
- className="w-full min-h-[42px] rounded-lg border border-line bg-surface-elevated/80 hover:bg-surface-elevated text-xs font-medium text-ink-primary inline-flex items-center justify-center gap-2.5 transition"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
-                <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8.7 12 .7 7.4.7 3.5 3.3 1.6 7.1l3.6 2.8C6.1 7.1 8.8 5 12 5z" />
-                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z" />
-                <path fill="#FBBC05" d="M5.2 14.1c-.2-.6-.4-1.3-.4-2.1s.1-1.4.4-2.1L1.6 7.1C.6 9.1 0 11.4 0 14s.6 4.9 1.6 6.9l3.6-2.8z" />
-                <path fill="#34A853" d="M12 23.3c3.2 0 6-1.1 8-2.9l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.2 0-5.9-2.1-6.8-5l-3.6 2.8C3.5 20.7 7.4 23.3 12 23.3z" />
-              </svg>
- Continue with Google
-            </button>
-
-            <div className="my-4 flex items-center gap-3 text-[10px] uppercase tracking-wider text-ink-secondary">
-              <span className="flex-1 h-px bg-slate-800" />
- or email
-              <span className="flex-1 h-px bg-slate-800" />
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-3">
+            <form onSubmit={handleSubmit} className="space-y-3.5">
               {mode === 'signup' && (
-                <label className="block">
-                  <span className="text-xs font-medium text-ink-primary block mb-1">Full name</span>
+                <div>
+                  <label htmlFor="auth-name" className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary mb-1.5">
+                    Full name
+                  </label>
                   <input
- type="text"
- value={fullName}
- onChange={(e) => setFullName(e.target.value)}
- placeholder="Aarav Sharma"
- className="w-full min-h-[42px] px-3 rounded-lg border border-line bg-surface-bg/80 text-sm text-ink-primary placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                    id="auth-name"
+                    type="text"
+                    required
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Abhiram Krishna"
+                    className="w-full h-10 px-3 border border-line bg-surface-bg text-sm text-ink-primary placeholder:text-ink-secondary"
                   />
-                </label>
+                </div>
               )}
-              <label className="block">
-                <span className="text-xs font-medium text-ink-primary block mb-1">Email address</span>
+
+              <div>
+                <label htmlFor="auth-email" className="block font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary mb-1.5">
+                  Email address
+                </label>
                 <input
- type="email"
- required
- value={email}
- onChange={(e) => setEmail(e.target.value)}
- placeholder="aarav.sharma@example.com"
- className="w-full min-h-[42px] px-3 rounded-lg border border-line bg-surface-bg/80 text-sm text-ink-primary placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@college.edu"
+                  className="w-full h-10 px-3 border border-line bg-surface-bg text-sm text-ink-primary placeholder:text-ink-secondary"
                 />
-              </label>
+              </div>
+
               {mode !== 'forgot' && (
-                <label className="block">
-                  <span className="flex items-center justify-between text-xs font-medium text-ink-primary mb-1">
-                    <span>Password</span>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="auth-password" className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink-secondary">
+                      Password
+                    </label>
                     {mode === 'signin' && (
                       <button
- type="button"
- onClick={() => {
- setMode('forgot')
- setMessage(null)
+                        type="button"
+                        onClick={() => {
+                          setMode('forgot')
+                          setMessage(null)
                         }}
- className="text-[11px] font-medium text-brand hover:underline"
+                        className="text-[11px] text-brand hover:underline"
                       >
- Forgot password?
+                        Forgot?
                       </button>
                     )}
-                  </span>
+                  </div>
                   <input
- type="password"
- required
- minLength={6}
- value={password}
- onChange={(e) => setPassword(e.target.value)}
- placeholder="••••••••"
- className="w-full min-h-[42px] px-3 rounded-lg border border-line bg-surface-bg/80 text-sm text-ink-primary placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-brand/50"
+                    id="auth-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
+                    className="w-full h-10 px-3 border border-line bg-surface-bg text-sm text-ink-primary placeholder:text-ink-secondary"
                   />
-                </label>
+                </div>
+              )}
+
+              {message && (
+                <div
+                  role="status"
+                  className={`border px-3 py-2 text-xs ${
+                    message.type === 'success'
+                      ? 'border-status-success text-status-success bg-surface-bg'
+                      : 'border-status-error text-status-error bg-surface-bg'
+                  }`}
+                >
+                  {message.text}
+                </div>
               )}
 
               <button
- type="submit"
- disabled={loading}
- className="w-full min-h-[42px] rounded-lg bg-brand hover:opacity-90 text-white text-xs font-medium disabled:opacity-60 inline-flex items-center justify-center gap-1.5 transition mt-1"
+                type="submit"
+                disabled={loading}
+                className="btn-primary w-full h-10 text-xs font-medium inline-flex items-center justify-center gap-2 disabled:opacity-60"
               >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    {mode === 'forgot'
-                      ? 'Send reset link'
-                      : mode === 'signup'
-                      ? 'Create account'
-                      : 'Sign in'}{' '}
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
+                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                {mode === 'signup'
+                  ? 'Create account'
+                  : mode === 'signin'
+                  ? 'Sign in'
+                  : 'Send reset link'}
               </button>
             </form>
 
-            <p className="mt-4 text-center text-xs text-ink-secondary">
-              {mode === 'forgot' ? (
-                <>
- Remembered your password?{' '}
-                  <button
- type="button"
- onClick={() => {
- setMode('signin')
- setMessage(null)
-                    }}
- className="text-brand font-medium hover:underline"
-                  >
- Back to sign in
-                  </button>
-                </>
-              ) : (
-                <>
-                  {mode === 'signup' ? 'Already have an account? ' : 'New to Placement Quest? '}
-                  <button
- type="button"
- onClick={() => {
- setMode(mode === 'signup' ? 'signin' : 'signup')
- setMessage(null)
-                    }}
- className="text-brand font-medium hover:underline"
-                  >
-                    {mode === 'signup' ? 'Sign in' : 'Create account'}
-                  </button>
-                </>
-              )}
-            </p>
+            {mode !== 'forgot' && (
+              <button
+                type="button"
+                onClick={handleGoogle}
+                disabled={loading}
+                className="btn-secondary w-full h-10 text-xs font-medium mt-3"
+              >
+                Continue with Google
+              </button>
+            )}
+
+            {mode === 'forgot' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin')
+                  setMessage(null)
+                }}
+                className="w-full mt-3 text-xs text-ink-secondary hover:text-ink-primary"
+              >
+                Back to sign in
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -113,14 +113,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
 
  return (
     <div
- className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-3 sm:px-4 bg-black/50 backdrop-blur-[2px]"
+ className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] sm:pt-[14vh] px-3 sm:px-4 bg-black/50 -[2px]"
  onClick={onClose}
     >
       <div
  role="dialog"
  aria-modal="true"
  aria-label="Command palette"
- className="w-full max-w-[520px] rounded-xl border border-line bg-surface-secondary shadow-2xl overflow-hidden"
+ className="w-full max-w-[520px] rounded-none border border-line bg-surface-secondary overflow-hidden"
  onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 px-4 h-12 border-b border-line">
@@ -134,13 +134,13 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
  setIndex(0)
             }}
  placeholder="Type a command or jump to a view..."
- className="w-full bg-transparent text-sm text-ink-primary placeholder:text-zinc-500 dark:placeholder:text-zinc-400 focus:outline-none"
+ className="w-full bg-transparent text-sm text-ink-primary placeholder:text-ink-secondary dark:placeholder:text-ink-secondary focus:outline-none"
           />
           <button
  type="button"
  onClick={onClose}
  aria-label="Close command palette"
- className="kbd hover:border-zinc-400"
+ className="kbd hover:border-line"
           >
  ESC
           </button>
@@ -163,10 +163,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
  item.run()
  onClose()
                   }}
- className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-lg text-sm transition ${
+ className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-none text-sm transition ${
  active
                       ? 'bg-surface-elevated text-ink-primary'
-                      : 'text-ink-primary hover:bg-zinc-50 dark:hover:bg-surface-elevated'
+                      : 'text-ink-primary hover:bg-surface-elevated dark:hover:bg-surface-elevated'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">

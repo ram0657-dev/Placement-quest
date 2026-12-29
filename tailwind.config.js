@@ -5,9 +5,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ['"Space Grotesk"', 'Geist', 'system-ui', 'sans-serif'],
-        sans: ['Geist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        mono: ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+        display: ['Inter', 'Geist', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Inter', 'Geist', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        mono: ['"JetBrains Mono"', '"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
       },
       colors: {
         surface: {
@@ -34,17 +34,22 @@ export default {
         },
       },
       borderRadius: {
-        lg: 'var(--radius-lg)',
-        xl: 'var(--radius-xl)',
-        '2xl': 'var(--radius-2xl)',
+        none: '0px',
+        sm: '1px',
+        DEFAULT: '2px',
+        md: '2px',
+        lg: '2px',
+        xl: '2px',
+        '2xl': '2px',
       },
       boxShadow: {
-        surface: 'var(--shadow-surface)',
-        elevated: 'var(--shadow-elevated)',
+        none: 'none',
+        surface: 'none',
+        elevated: 'none',
       },
       transitionDuration: {
-        fast: 'var(--duration-fast)',
-        base: 'var(--duration-base)',
+        fast: '120ms',
+        base: '180ms',
       },
     },
   },
