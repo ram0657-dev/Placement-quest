@@ -68,7 +68,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
           </p>
         </div>
         <div className="flex items-center gap-2 text-[11px] font-mono">
-          <span className="px-2 py-1 rounded-none border border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success inline-flex items-center gap-1">
+          <span className="px-2 py-1 rounded-none border border-status-success/50 bg-status-success/15 text-status-success inline-flex items-center gap-1">
             <Shield className="w-3 h-3" /> Isolated Worker
           </span>
           <span className="px-2 py-1 rounded-none border border-line text-ink-secondary tabular-nums">
@@ -87,7 +87,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
  onClick={() => setCompanyFilter(co)}
  className={`h-6 px-2 rounded text-[10px] font-medium border transition ${
  companyFilter === co
-                    ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
+                    ? 'bg-surface-elevated dark:bg-surface-elevated text-ink-primary  border-line '
                     : 'border-line text-ink-secondary'
                 }`}
               >
@@ -124,10 +124,10 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
                     <span
  className={
  p.difficulty === 'Easy'
-                          ? 'text-status-success dark:text-status-success'
+                          ? 'text-status-success '
                           : p.difficulty === 'Medium'
                           ? 'text-status-warning dark:text-status-warning'
-                          : 'text-status-error dark:text-status-error'
+                          : 'text-status-error '
                       }
                     >
                       {p.difficulty}
@@ -152,7 +152,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
               </div>
               <button
  onClick={() => setShowHint((h) => !h)}
- className="h-7 px-2.5 rounded-none border border-line text-[11px] text-ink-secondary dark:text-ink-secondary inline-flex items-center gap-1"
+ className="h-7 px-2.5 rounded-none border border-line text-[11px] text-ink-secondary inline-flex items-center gap-1"
               >
                 <Lightbulb className="w-3 h-3 text-status-warning" /> {showHint ? 'Hide Hint' : 'Hint'}
               </button>
@@ -247,7 +247,7 @@ export const CodingArena: React.FC<CodingArenaProps> = ({ solvedIds, onMarkSolve
               </div>
 
               {summary.runtimeError && (
-                <div className="rounded-none border border-status-error/50 bg-status-error/15 p-2.5 font-mono text-[11px] text-status-error dark:text-status-error">
+                <div className="rounded-none border border-status-error/50 bg-status-error/15 p-2.5 font-mono text-[11px] text-status-error">
                   {summary.runtimeError}
                 </div>
               )}

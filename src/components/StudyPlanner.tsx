@@ -24,10 +24,10 @@ interface StudyPlannerProps {
 }
 
 const BAND_COLORS = {
-  'Not Ready': 'text-status-error dark:text-status-error border-status-error/50 bg-status-error/15 ',
+  'Not Ready': 'text-status-error  border-status-error/50 bg-status-error/15 ',
   'Building Base': 'text-status-warning dark:text-status-warning border-status-warning/50 bg-status-warning/15 ',
   'On Track': 'text-brand border-brand/50 bg-brand-muted ',
-  'Drive Ready': 'text-status-success dark:text-status-success border-status-success/50 bg-status-success/15 ',
+  'Drive Ready': 'text-status-success  border-status-success/50 bg-status-success/15 ',
 }
 
 export const StudyPlanner: React.FC<StudyPlannerProps> = ({
@@ -154,7 +154,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
  type="date"
  value={targetDriveDate}
  onChange={(e) => onChangeDriveDate(e.target.value)}
- className="h-8 px-2 rounded-none border border-line bg-white text-xs text-ink-primary"
+ className="h-8 px-2 rounded-none border border-line bg-surface-elevated text-xs text-ink-primary"
               />
             </label>
             <label className="flex items-center gap-2 text-ink-secondary">
@@ -194,7 +194,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
  return (
                     <div
  key={t.id}
- className="flex items-center justify-between gap-2 text-[11px] rounded-none border border-line dark:border-line bg-surface-secondary px-2.5 py-1.5"
+ className="flex items-center justify-between gap-2 text-[11px] rounded-none border border-line bg-surface-secondary px-2.5 py-1.5"
                     >
                       <button
  onClick={() => onTogglePlanTask(t.id)}
@@ -204,7 +204,7 @@ export const StudyPlanner: React.FC<StudyPlannerProps> = ({
                       >
                         <CheckCircle2
  className={`w-3.5 h-3.5 shrink-0 ${
- done ? 'text-status-success' : 'text-ink-secondary dark:text-ink-secondary'
+ done ? 'text-status-success' : 'text-ink-secondary '
                           }`}
                         />
                         <span className="truncate">{t.label}</span>

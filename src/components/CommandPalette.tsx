@@ -166,7 +166,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
  className={`w-full min-h-[40px] flex items-center justify-between px-3 py-2 rounded-none text-sm transition ${
  active
                       ? 'bg-surface-elevated text-ink-primary'
-                      : 'text-ink-primary hover:bg-surface-elevated dark:hover:bg-surface-elevated'
+                      : 'text-ink-primary hover:bg-surface-elevated hover:bg-surface-hover'
                   }`}
                 >
                   <span className="flex items-center gap-2.5 min-w-0">

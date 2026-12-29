@@ -280,7 +280,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             <span
  className={`px-3 py-1.5 rounded-none font-mono text-sm font-semibold tabular-nums border inline-flex items-center gap-1.5 ${
  lowTime
-                  ? 'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
+                  ? 'border-status-error/50 bg-status-error/15  text-status-error '
                   : 'border-line bg-surface-elevated  text-ink-primary'
               }`}
             >
@@ -288,7 +288,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             </span>
             <button
  onClick={finishMock}
- className="h-9 px-3 rounded-none bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium hover:opacity-90 transition"
+ className="h-9 px-3 rounded-none bg-surface-elevated dark:bg-surface-elevated text-ink-primary text-xs font-medium hover:opacity-90 transition"
             >
  Submit Exam
             </button>
@@ -359,7 +359,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  onClick={() => handleSelectOption(curQ, idx)}
  className={`w-full text-left px-3.5 py-2.5 rounded-none border text-xs transition flex items-center gap-2.5 ${
  selected
-                        ? 'border-brand/50 bg-brand-muted  text-brand dark:text-brand font-medium'
+                        ? 'border-brand/50 bg-brand-muted  text-brand  font-medium'
                         : 'border-line hover:border-line dark:hover:border-line text-ink-primary '
                     }`}
                   >
@@ -376,14 +376,14 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <button
  disabled={qIdx === 0 || (pattern.noBackNavigation && strictLock)}
  onClick={() => setQIdx((i) => Math.max(0, i - 1))}
- className="h-8 px-3 rounded-none border border-line text-xs text-ink-secondary dark:text-ink-secondary inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+ className="h-8 px-3 rounded-none border border-line text-xs text-ink-secondary inline-flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-3.5 h-3.5" /> Previous
               </button>
               {qIdx < qs.length - 1 ? (
                 <button
  onClick={() => setQIdx((i) => i + 1)}
- className="h-8 px-3.5 rounded-none bg-brand text-brand-contrast text-xs font-medium inline-flex items-center gap-1 hover:bg-brand transition"
+ className="h-8 px-3.5 rounded-none bg-brand text-brand-contrast text-xs font-medium inline-flex items-center gap-1 hover:opacity-90 transition"
                 >
  Next Question <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -457,7 +457,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <span
  className={`px-2 py-0.5 rounded-full text-[10px] font-mono border inline-flex items-center gap-1 ${
  pattern.patternStatus === 'reported_pattern'
-                    ? 'border-status-success/50 text-status-success dark:text-status-success bg-status-success/15 '
+                    ? 'border-status-success/50 text-status-success  bg-status-success/15 '
                     : 'border-status-warning/50 text-status-warning dark:text-status-warning bg-status-warning/15 '
                 }`}
               >
@@ -532,7 +532,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
  onClick={() => setScaleMultiplier(m)}
  className={`h-7 px-2.5 rounded-none font-mono text-[10px] border transition ${
  scaleMultiplier === m
-                        ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
+                        ? 'bg-surface-elevated dark:bg-surface-elevated text-ink-primary  border-line '
                         : 'border-line text-ink-secondary'
                     }`}
                   >
@@ -567,7 +567,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
               <select
  value={simulationMode}
  onChange={(e) => setSimulationMode(e.target.value as 'verified_bank' | 'mixed_ai_simulation')}
- className="h-7 px-2 rounded-none border border-line bg-white text-[11px]"
+ className="h-7 px-2 rounded-none border border-line bg-surface-elevated text-[11px]"
               >
                 <option value="verified_bank">Verified Curated Bank</option>
                 <option value="mixed_ai_simulation">AI Simulation Label</option>
@@ -600,7 +600,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
             </div>
             <button
  onClick={startMock}
- className="h-8 px-3 rounded-none border border-line bg-white text-xs font-medium inline-flex items-center gap-1"
+ className="h-8 px-3 rounded-none border border-line bg-surface-elevated text-xs font-medium inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Retake Mock
             </button>
@@ -646,7 +646,7 @@ export const MockExamArena: React.FC<MockExamArenaProps> = ({
                 </div>
                 <div className="font-mono text-[11px] tabular-nums flex items-center gap-3">
                   <span className="text-ink-secondary">{fmtTime(r.totalTimeSec)}</span>
-                  <span className={r.accuracy >= 70 ? 'text-status-success dark:text-status-success' : 'text-status-warning dark:text-status-warning'}>
+                  <span className={r.accuracy >= 70 ? 'text-status-success ' : 'text-status-warning dark:text-status-warning'}>
                     {r.rawScore}/{r.maxScore} ({r.accuracy}%)
                   </span>
                 </div>

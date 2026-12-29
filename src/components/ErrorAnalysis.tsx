@@ -35,10 +35,10 @@ const CAT_LABELS: Record<string, string> = {
 
 const MASTERY_STYLES: Record<MasteryLevel, string> = {
  Unassessed: 'text-ink-secondary border-line bg-surface-elevated ',
-  'Needs Work': 'text-status-error dark:text-status-error border-status-error/50 bg-status-error/15 ',
+  'Needs Work': 'text-status-error  border-status-error/50 bg-status-error/15 ',
  Developing: 'text-status-warning dark:text-status-warning border-status-warning/50 bg-status-warning/15 ',
  Proficient: 'text-brand border-brand/50 bg-brand-muted ',
- Mastered: 'text-status-success dark:text-status-success border-status-success/50 bg-status-success/15 ',
+ Mastered: 'text-status-success  border-status-success/50 bg-status-success/15 ',
 }
 
 const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string }> = {
@@ -54,12 +54,12 @@ const ERROR_META: Record<ErrorType, { label: string; color: string; tip: string 
   },
  concept_gap: {
  label: 'Concept Gap',
- color: 'text-status-error dark:text-status-error bg-status-error/15  border-status-error/50',
+ color: 'text-status-error  bg-status-error/15  border-status-error/50',
  tip: 'Review the step-by-step derivation and drill this topic again.',
   },
  careless: {
  label: 'Trap / Slip',
- color: 'text-brand dark:text-brand bg-brand-muted  border-brand/50',
+ color: 'text-brand  bg-brand-muted  border-brand/50',
  tip: 'Watch for units, negation words ("NOT", "EXCEPT"), and distractors.',
   },
 }
@@ -190,7 +190,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
         <div className="rounded-none border border-line bg-surface-elevated p-3">
           <div className="text-[10px] font-mono uppercase tracking-wider text-ink-secondary">Accuracy Rate</div>
           <div className={`text-xl font-semibold font-mono tabular-nums mt-0.5 ${
- stats.accuracy >= 70 ? 'text-status-success dark:text-status-success' : stats.accuracy >= 45 ? 'text-status-warning dark:text-status-warning' : 'text-status-error dark:text-status-error'
+ stats.accuracy >= 70 ? 'text-status-success ' : stats.accuracy >= 45 ? 'text-status-warning dark:text-status-warning' : 'text-status-error '
           }`}>
             {stats.accuracy}%
           </div>
@@ -267,7 +267,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
       {/* Phase & Category Error Breakdown */}
       {stats.total > 0 && (
         <div className="grid md:grid-cols-2 gap-4 pt-1">
-          <div className="rounded-none border border-line dark:border-line bg-surface-elevated p-3.5 space-y-2.5">
+          <div className="rounded-none border border-line bg-surface-elevated p-3.5 space-y-2.5">
             <div className="text-[11px] font-semibold text-ink-primary">
  Error Rate by Phase
             </div>
@@ -295,7 +295,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
             </div>
           </div>
 
-          <div className="rounded-none border border-line dark:border-line bg-surface-elevated p-3.5 space-y-2.5">
+          <div className="rounded-none border border-line bg-surface-elevated p-3.5 space-y-2.5">
             <div className="text-[11px] font-semibold text-ink-primary">
  Error Rate by Category
             </div>
@@ -363,7 +363,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <Compass className="w-3.5 h-3.5 text-brand" />
  Recommended Difficulty
                 </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-brand/50 text-brand dark:text-brand bg-white/70 capitalize">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono border border-brand/50 text-brand bg-surface-elevated capitalize">
                   {adaptiveSummary.recommendation.confidence} confidence
                 </span>
               </div>
@@ -397,7 +397,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <button
  key={slot.category}
  onClick={() => onPracticeWeak(slot.category)}
- className="text-left rounded-none border border-line bg-white px-2 py-1.5 hover:border-brand/50 transition"
+ className="text-left rounded-none border border-line bg-surface-elevated px-2 py-1.5 hover:border-brand/50 transition"
                   >
                     <div className="flex items-center justify-between text-[11px] font-medium text-ink-primary">
                       <span>{CAT_LABELS[slot.category] || slot.category}</span>
@@ -452,7 +452,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                       <span>{tm.avgSec}s</span>
                     </div>
                     {tm.recurringMistake && (
-                      <div className="text-[9px] font-mono text-status-error dark:text-status-error">
+                      <div className="text-[9px] font-mono text-status-error">
  Recurring: {tm.recurringMistake}
                       </div>
                     )}
@@ -489,8 +489,8 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                     <span
  className={`shrink-0 px-2 py-0.5 rounded border text-[10px] font-mono ${
  item.isDue
-                          ? 'text-status-error dark:text-status-error border-status-error/50 bg-status-error/15 '
-                          : 'text-status-success dark:text-status-success border-status-success/50 bg-status-success/15 '
+                          ? 'text-status-error  border-status-error/50 bg-status-error/15 '
+                          : 'text-status-success  border-status-success/50 bg-status-success/15 '
                       }`}
                     >
                       {item.statusLabel}
@@ -516,7 +516,7 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
  onClick={() => setFilterCat(c)}
  className={`h-6 px-2 rounded text-[10px] font-medium capitalize border transition ${
  filterCat === c
-                    ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
+                    ? 'bg-surface-elevated dark:bg-surface-elevated text-ink-primary  border-line '
                     : 'border-line text-ink-secondary hover:text-ink-primary dark:hover:text-ink-primary'
                 }`}
               >
@@ -594,17 +594,17 @@ export const ErrorAnalysis: React.FC<ErrorAnalysisProps> = ({
                   <p className="text-xs font-medium text-ink-primary leading-relaxed">{a.prompt}</p>
 
                   <div className="grid sm:grid-cols-2 gap-2 text-[11px]">
-                    <div className="rounded-none border border-status-error/50 bg-status-error/15 px-2.5 py-1.5 text-status-error dark:text-status-error">
+                    <div className="rounded-none border border-status-error/50 bg-status-error/15 px-2.5 py-1.5 text-status-error">
                       <span className="font-semibold">Your answer: </span>
                       {a.options?.[a.selected_index] ?? '—'}
                     </div>
-                    <div className="rounded-none border border-status-success/50 bg-status-success/15 px-2.5 py-1.5 text-status-success dark:text-status-success">
+                    <div className="rounded-none border border-status-success/50 bg-status-success/15 px-2.5 py-1.5 text-status-success">
                       <span className="font-semibold">Correct: </span>
                       {a.options?.[a.answer_index] ?? '—'}
                     </div>
                   </div>
 
-                  <div className="text-[11px] text-ink-secondary leading-relaxed pt-1.5 border-t border-line dark:border-line space-y-1">
+                  <div className="text-[11px] text-ink-secondary leading-relaxed pt-1.5 border-t border-line space-y-1">
                     <div>
                       <span className="font-semibold text-ink-primary">Why: </span>
                       {a.explanation}

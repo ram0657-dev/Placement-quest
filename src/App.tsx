@@ -1659,7 +1659,7 @@ export default function App() {
  role="status"
  aria-live="polite"
  aria-label="Loading Placement Quest"
- className="min-h-screen bg-[#fafafa] dark:bg-surface-bg p-4 sm:p-8 flex justify-center"
+ className="min-h-screen bg-surface-header dark:bg-surface-bg p-4 sm:p-8 flex justify-center"
       >
         <div className="w-full max-w-[1060px] space-y-6">
           <div className="flex items-center justify-between gap-4">
@@ -1723,10 +1723,10 @@ export default function App() {
   }
 
  return (
-    <div className="min-h-screen flex bg-[#fafafa] dark:bg-surface-bg overflow-x-clip">
+    <div className="min-h-screen flex bg-surface-header dark:bg-surface-bg overflow-x-clip">
       <a
  href="#main-content"
- className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-none focus:bg-brand focus:text-white focus:text-xs focus:font-medium"
+ className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:px-3 focus:py-2 focus:rounded-none focus:bg-brand focus:text-brand-contrast focus:text-xs focus:font-medium"
       >
  Skip to main content
       </a>
@@ -1749,20 +1749,20 @@ export default function App() {
       />
 
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top bar — responsive & overflow-safe from 320px to 1440px */}
-        <header className="sticky top-0 z-20 px-3 sm:px-6 py-2.5 border-b border-line dark:border-line bg-[#fafafa]/90 dark:bg-surface-bg/85 flex items-center justify-between gap-2 sm:gap-4">
-          <div className="min-w-0 flex items-center gap-2">
+        {/* Top header — solid surface token (#15171A dark / #FFFFFF light) with vertical dividers */}
+        <header className="sticky top-0 z-20 h-14 px-4 sm:px-6 border-b border-line bg-surface-header flex items-center justify-between gap-3">
+          <div className="min-w-0 flex items-center gap-3">
             <button
- type="button"
- onClick={() => setMobileNavOpen(true)}
- aria-label="Open navigation menu"
- aria-expanded={mobileNavOpen}
- className="lg:hidden min-h-[38px] min-w-[38px] rounded-none border border-line bg-surface-secondary inline-flex items-center justify-center text-ink-secondary shrink-0"
+              type="button"
+              onClick={() => setMobileNavOpen(true)}
+              aria-label="Open navigation menu"
+              aria-expanded={mobileNavOpen}
+              className="lg:hidden h-9 w-9 rounded border border-line bg-surface-elevated hover:bg-surface-hover inline-flex items-center justify-center text-ink-primary shrink-0 transition-colors"
             >
               <Menu className="w-4 h-4" aria-hidden="true" />
             </button>
-            <div className="min-w-0 flex items-baseline gap-2">
-              <h1 className="text-sm font-semibold tracking-tight text-ink-primary truncate">
+            <div className="min-w-0 flex items-baseline gap-2.5">
+              <h1 className="text-[14px] font-semibold tracking-tight text-ink-primary truncate">
                 {viewTitles[activeView].title}
               </h1>
               <span className="hidden md:inline text-xs text-ink-secondary truncate">
@@ -1771,40 +1771,56 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center shrink-0">
             <button
- type="button"
- onClick={() => syncLiveData()}
- aria-label="Sync live placement data"
- className="min-h-[36px] lg:min-h-0 h-7 px-2 sm:px-2.5 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-[11px] font-mono text-ink-primary inline-flex items-center gap-1.5"
- title="Sync live placement data"
+              type="button"
+              onClick={() => syncLiveData()}
+              aria-label="Sync live placement data"
+              title="Sync live placement data"
+              className="h-8 px-2.5 rounded hover:bg-surface-hover text-[11.5px] font-mono text-ink-primary inline-flex items-center gap-1.5 transition-colors"
             >
-              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-brand' : ''}`} aria-hidden="true" />
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${syncing ? 'animate-spin text-brand' : 'text-ink-secondary'}`}
+                aria-hidden="true"
+              />
               <span className="hidden xl:inline">{lastSyncedAt}</span>
             </button>
+
+            <span className="hidden sm:block h-4 w-px bg-line mx-1.5" aria-hidden="true" />
+
             <div
- className="hidden sm:inline-flex h-7 px-2.5 rounded-none border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary items-center gap-1.5 tabular-nums"
- title={`${daysLeft} days until target drive`}
+              className="hidden sm:inline-flex h-8 px-2.5 text-[11.5px] font-mono text-ink-primary items-center gap-1.5 tabular-nums"
+              title={`${daysLeft} days until target drive`}
             >
-              <Calendar className="w-3 h-3 text-ink-secondary" aria-hidden="true" />
-              {daysLeft} d left
+              <Calendar className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />
+              <span>{daysLeft}d left</span>
             </div>
+
+            <span className="h-4 w-px bg-line mx-1.5" aria-hidden="true" />
+
             <div
- className="h-7 px-2 sm:px-2.5 rounded-none border border-line bg-surface-secondary text-[11px] font-mono text-ink-primary inline-flex items-center gap-1 tabular-nums"
- title={`${ws.streak} day streak`}
+              className="h-8 px-2.5 text-[11.5px] font-mono text-ink-primary inline-flex items-center gap-1.5 tabular-nums"
+              title={`${ws.streak} day streak`}
             >
-              <Flame className="w-3 h-3 text-status-warning" aria-hidden="true" />
+              <Flame className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
               <span>{ws.streak}d</span>
-              <span className="hidden sm:inline">streak</span>
+              <span className="hidden sm:inline text-ink-secondary">streak</span>
             </div>
+
+            <span className="h-4 w-px bg-line mx-1.5" aria-hidden="true" />
+
             <button
- type="button"
- onClick={() => updateWs((p) => ({ ...p, sound: !p.sound }))}
- aria-label={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
- title={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
- className="min-h-[36px] min-w-[36px] lg:min-h-0 lg:min-w-0 h-7 w-7 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated inline-flex items-center justify-center text-ink-primary"
+              type="button"
+              onClick={() => updateWs((p) => ({ ...p, sound: !p.sound }))}
+              aria-label={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
+              title={ws.sound ? 'Mute sound effects' : 'Enable sound effects'}
+              className="h-8 w-8 rounded hover:bg-surface-hover inline-flex items-center justify-center text-ink-primary transition-colors"
             >
-              {ws.sound ? <Volume2 className="w-3.5 h-3.5" aria-hidden="true" /> : <VolumeX className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />}
+              {ws.sound ? (
+                <Volume2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-ink-secondary" aria-hidden="true" />
+              )}
             </button>
           </div>
         </header>
@@ -1826,7 +1842,7 @@ export default function App() {
                   <button
  type="button"
  onClick={() => (ws.missedIds.length > 0 ? startTrack('missed') : notify('No missed questions yet'))}
- className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary tabular-nums"
+ className="min-h-[40px] sm:min-h-[34px] px-3.5 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium text-ink-primary tabular-nums"
                   >
  Retry Missed ({ws.missedIds.length})
                   </button>
@@ -1885,7 +1901,7 @@ export default function App() {
                       ? 'Welcome! Start with a quick baseline to personalize your plan'
                       : `Recommended Next Step · P${adaptiveSummary.recommendation.recommended}`}
                   </div>
-                  <p className="text-xs text-ink-secondary dark:text-ink-secondary leading-relaxed">
+                  <p className="text-xs text-ink-secondary leading-relaxed">
                     {ws.totalAns === 0
                       ? 'No practice history yet. Answer 5–10 questions to unlock Error Track Analysis, mastery scores, and spaced repetition.'
                       : adaptiveSummary.recommendation.reason}
@@ -1896,7 +1912,7 @@ export default function App() {
                     <button
  type="button"
  onClick={() => startTrack('missed')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-status-error/50 bg-white text-xs font-medium text-status-error dark:text-status-error hover:bg-status-error/15 dark:bg-status-error/15 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-status-error/50 bg-surface-elevated text-xs font-medium text-status-error hover:bg-status-error/15 dark:bg-status-error/15 transition"
                     >
  Review {adaptiveSummary.dueReviewCount} Due
                     </button>
@@ -1904,14 +1920,14 @@ export default function App() {
                   <button
  type="button"
  onClick={() => setActiveView('mock_exam')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-white text-xs font-medium text-ink-primary hover:border-brand/50 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-surface-elevated text-xs font-medium text-ink-primary hover:border-brand/50 transition"
                   >
  Company Mocks
                   </button>
                   <button
  type="button"
  onClick={() => setActiveView('coding')}
- className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-white text-xs font-medium text-ink-primary hover:border-brand/50 transition"
+ className="min-h-[38px] sm:min-h-[32px] px-3 rounded-none border border-line bg-surface-elevated text-xs font-medium text-ink-primary hover:border-brand/50 transition"
                   >
  Coding Arena
                   </button>
@@ -1947,7 +1963,7 @@ export default function App() {
                       <div
  key={d.key}
  title={`${d.key}: ${d.val} activities`}
- className={`aspect-square rounded-none ${bg} border border-line dark:border-line`}
+ className={`aspect-square rounded-none ${bg} border border-line `}
                       />
                     )
                   })}
@@ -2027,7 +2043,7 @@ export default function App() {
                           }}
  className={`h-7 rounded-none text-[11px] font-medium transition ${
  claimed
-                              ? 'bg-status-success/15  text-status-success dark:text-status-success'
+                              ? 'bg-status-success/15  text-status-success '
                               : obj.done
                               ? 'bg-brand hover:opacity-90 text-brand-contrast'
                               : 'bg-surface-elevated text-ink-secondary cursor-not-allowed'
@@ -2323,7 +2339,7 @@ export default function App() {
  companyAiLoading
                         ? 'border-brand/50 bg-brand text-brand'
                         : companyDrillSource === 'ai-live' || companyDrillSource === 'ai-cached'
-                        ? 'border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success'
+                        ? 'border-status-success/50 bg-status-success/15 text-status-success '
                         : 'border-line text-ink-secondary'
                     }`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${
@@ -2346,7 +2362,7 @@ export default function App() {
  setSpeakTab('essay')
  setActiveView('speaking')
                         }}
- className="h-7 px-3 rounded-none border border-brand/50 text-brand hover:bg-brand text-[11px] font-medium transition"
+ className="h-7 px-3 rounded-none border border-brand/50 text-brand hover:opacity-90 text-[11px] font-medium transition"
                       >
  20m Essay Guard →
                       </button>
@@ -2360,7 +2376,7 @@ export default function App() {
  setHeldQ(null)
  setActiveView('companies')
                       }}
- className="h-7 px-3 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated text-[11px] font-medium text-ink-primary transition"
+ className="h-7 px-3 rounded-none border border-line bg-surface-secondary hover:bg-surface-elevated hover:bg-surface-hover text-[11px] font-medium text-ink-primary transition"
                     >
                       ← Target Companies
                     </button>
@@ -2377,8 +2393,8 @@ export default function App() {
  onClick={() => startTrack(c)}
  className={`h-7 px-3 rounded-none text-xs font-medium capitalize border transition ${
                               !timedMode && category === c
-                                ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
-                                : 'bg-surface-secondary text-ink-secondary border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated'
+                                ? 'bg-surface-elevated dark:bg-surface-elevated text-ink-primary  border-line '
+                                : 'bg-surface-secondary text-ink-secondary border-line hover:bg-surface-elevated hover:bg-surface-hover'
                             }`}
                           >
                             {c === 'core' ? 'Core CS' : c === 'missed' ? `Missed (${ws.missedIds.length})` : c}
@@ -2425,8 +2441,8 @@ export default function App() {
  isActive
                             ? 'bg-brand text-brand-contrast border-brand/50'
                             : isUnlocked
-                            ? 'border-line text-ink-secondary hover:bg-surface-elevated dark:hover:bg-surface-elevated'
-                            : 'border-line dark:border-line text-ink-secondary dark:text-ink-secondary bg-surface-elevated  cursor-not-allowed opacity-70'
+                            ? 'border-line text-ink-secondary hover:bg-surface-elevated hover:bg-surface-hover'
+                            : 'border-line  text-ink-secondary  bg-surface-elevated  cursor-not-allowed opacity-70'
                         }`}
                       >
                         {!isUnlocked && <Lock className="w-3 h-3 shrink-0" />}
@@ -2459,7 +2475,7 @@ export default function App() {
                         </div>
 
                         {testSummary.unlockedNext ? (
-                          <div className="max-w-md mx-auto rounded-none border border-status-success/50 bg-status-success/15 px-4 py-3 text-xs text-status-success dark:text-status-success font-medium">
+                          <div className="max-w-md mx-auto rounded-none border border-status-success/50 bg-status-success/15 px-4 py-3 text-xs text-status-success font-medium">
  Phase Unlocked: {PHASE_META[testSummary.unlockedNext].short} is now open!
                           </div>
                         ) : testSummary.mode === 'track' && testSummary.phase < 4 && !unlockedPhases.includes((testSummary.phase + 1) as DifficultyLevel) ? (
@@ -2479,7 +2495,7 @@ export default function App() {
                           {testSummary.wrongIds.length > 0 && (
                             <button
  onClick={() => startTrack('missed')}
- className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
+ className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium text-ink-primary"
                             >
  Retry Missed ({testSummary.wrongIds.length})
                             </button>
@@ -2494,7 +2510,7 @@ export default function App() {
  setSelectedOpt(null)
  setHeldQ(null)
                               }}
- className="h-9 px-4 rounded-none bg-status-success/15 bg-status-success/15 text-white text-xs font-medium inline-flex items-center gap-1.5 transition"
+ className="h-9 px-4 rounded-none bg-status-success text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5 transition"
                             >
  Start {PHASE_META[testSummary.unlockedNext].short}
                               <ArrowRight className="w-3.5 h-3.5" />
@@ -2506,7 +2522,7 @@ export default function App() {
  setReattemptList(null)
  setActiveView('overview')
                             }}
- className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-secondary"
+ className="h-9 px-4 rounded-none border border-line hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium text-ink-secondary"
                           >
  Back to Overview
                           </button>
@@ -2538,7 +2554,7 @@ export default function App() {
                         )}
                         <button
  onClick={resetTrackCooldown}
- className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium text-ink-primary"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium text-ink-primary"
                         >
  Unlock Track Early
                         </button>
@@ -2578,11 +2594,11 @@ export default function App() {
  if (selectedOpt !== null) {
  if (isRight)
  cls =
-                            'border-status-success/50 bg-status-success/15  text-status-success dark:text-status-success'
+                            'border-status-success/50 bg-status-success/15  text-status-success '
  else if (chosen)
  cls =
-                            'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
- else cls = 'border-line dark:border-line opacity-50'
+                            'border-status-error/50 bg-status-error/15  text-status-error '
+ else cls = 'border-line  opacity-50'
                       }
  return (
                         <button
@@ -2636,7 +2652,7 @@ export default function App() {
  className="h-8 px-4 rounded-none bg-brand hover:opacity-90 text-brand-contrast text-xs font-medium inline-flex items-center gap-2"
                         >
                           {isLastQuestion ? 'Finish & View Results' : 'Next Question'}{' '}
-                          <span className="kbd !bg-brand !border-brand/50 !text-white">↵</span>
+                          <span className="kbd !bg-brand !border-brand/50 !text-brand-contrast">↵</span>
                         </button>
                       </div>
                     </div>
@@ -2722,7 +2738,7 @@ export default function App() {
                     }}
  className={`h-7 px-3 rounded-none text-xs font-medium border ${
  speakTab === tab.id
-                        ? 'bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary border-line dark:border-line'
+                        ? 'bg-surface-elevated dark:bg-surface-elevated text-ink-primary  border-line '
                         : 'bg-surface-secondary text-ink-secondary border-line'
                     }`}
                   >
@@ -2765,9 +2781,9 @@ export default function App() {
                       <span
  className={
  essayStats.words >= 200 && essayStats.words <= 260
-                            ? 'text-status-success dark:text-status-success'
+                            ? 'text-status-success '
                             : essayStats.words > 260
-                            ? 'text-status-error dark:text-status-error'
+                            ? 'text-status-error '
                             : 'text-status-warning dark:text-status-warning'
                         }
                       >
@@ -2810,7 +2826,7 @@ export default function App() {
                   <div className="flex gap-2">
                     <button
  onClick={() => setSpeakRunning((r) => !r)}
- className="flex-1 h-8 rounded-none bg-surface-elevated dark:bg-surface-elevated text-white dark:text-ink-primary text-xs font-medium"
+ className="flex-1 h-8 rounded-none bg-surface-elevated dark:bg-surface-elevated text-ink-primary text-xs font-medium"
                     >
                       {speakRunning ? 'Pause' : 'Start'}
                     </button>
@@ -2914,12 +2930,12 @@ export default function App() {
  roadmapDone: done ? p.roadmapDone.filter((id) => id !== task.id) : [...p.roadmapDone, task.id],
                         }))
                       }
- className="w-full text-left px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-surface-elevated dark:hover:bg-surface-elevated transition"
+ className="w-full text-left px-5 py-3.5 flex items-start justify-between gap-4 hover:bg-surface-elevated hover:bg-surface-hover transition"
                     >
                       <div className="flex items-start gap-3">
                         <span
  className={`mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
- done ? 'bg-brand border-brand/50 text-white' : 'border-line'
+ done ? 'bg-brand border-brand/50 text-brand-contrast' : 'border-line'
                           }`}
                         >
                           {done && <Check className="w-3 h-3" strokeWidth={2.5} />}
@@ -2950,7 +2966,7 @@ export default function App() {
                     <Copy className="w-3 h-3" /> Copy
                   </button>
                 </div>
-                <pre className="text-xs font-sans whitespace-pre-wrap text-ink-secondary bg-surface-elevated p-3.5 rounded-none border border-line dark:border-line">
+                <pre className="text-xs font-sans whitespace-pre-wrap text-ink-secondary bg-surface-elevated p-3.5 rounded-none border border-line">
                   {PLACEMENT_OFFICER_MSG}
                 </pre>
               </div>
@@ -3147,7 +3163,7 @@ export default function App() {
                       <span>{lvl.rem} / {lvl.need} XP</span>
                       <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border ${
  isSupabaseConfigured && !profile.isDemo
-                          ? 'border-status-success/50 bg-status-success/15 text-status-success dark:text-status-success'
+                          ? 'border-status-success/50 bg-status-success/15 text-status-success '
                           : 'border-status-warning/50 bg-status-warning/15 text-status-warning dark:text-status-warning'
                       }`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured && !profile.isDemo ? 'bg-status-success/15' : 'bg-status-warning/15'}`} />
@@ -3225,7 +3241,7 @@ export default function App() {
                       <button
  type="submit"
  disabled={savingProf}
- className="h-8 px-4 rounded-none bg-brand hover:bg-brand disabled:opacity-60 text-white text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-4 rounded-none bg-brand hover:opacity-90 disabled:opacity-60 text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5"
                       >
                         <Save className="w-3.5 h-3.5" />
                         {savingProf ? 'Saving…' : 'Save Profile'}
@@ -3258,7 +3274,7 @@ export default function App() {
                     </div>
                     <button
  onClick={handleSignOut}
- className="w-full h-9 rounded-none border border-line hover:border-status-error/50 hover:bg-status-error/15 dark:bg-status-error/15 text-xs font-medium text-status-error dark:text-status-error inline-flex items-center justify-center gap-1.5 transition"
+ className="w-full h-9 rounded-none border border-line hover:border-status-error/50 hover:bg-status-error/15 dark:bg-status-error/15 text-xs font-medium text-status-error inline-flex items-center justify-center gap-1.5 transition"
                     >
                       <LogOut className="w-3.5 h-3.5" /> Sign Out
                     </button>
@@ -3322,13 +3338,13 @@ export default function App() {
                   <div className="flex flex-wrap gap-2">
                     <button
  onClick={exportBackup}
- className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Download className="w-3.5 h-3.5" /> Export Backup (.json)
                     </button>
                     <button
  onClick={() => fileInputRef.current?.click()}
- className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated dark:hover:bg-surface-elevated text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3.5 rounded-none border border-line hover:bg-surface-elevated hover:bg-surface-hover text-xs font-medium inline-flex items-center gap-1.5"
                     >
                       <Upload className="w-3.5 h-3.5" /> Import Backup
                     </button>
@@ -3346,7 +3362,7 @@ export default function App() {
                 </div>
 
                 <div className="pt-4 border-t border-line space-y-2">
-                  <h4 className="text-xs font-semibold text-status-error dark:text-status-error">Reset Workspace</h4>
+                  <h4 className="text-xs font-semibold text-status-error">Reset Workspace</h4>
                   <p className="text-xs text-ink-secondary">Clears all local XP, streaks, missed questions, and checklist progress.</p>
                   <button
  onClick={() => {
@@ -3355,7 +3371,7 @@ export default function App() {
  notify('Workspace reset')
                       }
                     }}
- className="h-8 px-3 rounded-none bg-status-error/15 bg-status-error/15 text-white text-xs font-medium inline-flex items-center gap-1.5"
+ className="h-8 px-3 rounded-none bg-status-error text-brand-contrast text-xs font-medium inline-flex items-center gap-1.5"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Reset All Progress
                   </button>
@@ -3386,8 +3402,8 @@ export default function App() {
             {recoveryMsg && (
               <div className={`text-xs px-3 py-2 rounded-none border ${
  recoveryMsg.type === 'error'
-                  ? 'border-status-error/50 bg-status-error/15  text-status-error dark:text-status-error'
-                  : 'border-status-success/50 bg-status-success/15  text-status-success dark:text-status-success'
+                  ? 'border-status-error/50 bg-status-error/15  text-status-error '
+                  : 'border-status-success/50 bg-status-success/15  text-status-success '
               }`}>
                 {recoveryMsg.text}
               </div>
@@ -3434,7 +3450,7 @@ export default function App() {
                 <button
  type="submit"
  disabled={recoveryLoading}
- className="h-8 px-4 rounded-none bg-brand hover:bg-brand disabled:opacity-60 text-white text-xs font-medium"
+ className="h-8 px-4 rounded-none bg-brand hover:opacity-90 disabled:opacity-60 text-brand-contrast text-xs font-medium"
                 >
                   {recoveryLoading ? 'Updating…' : 'Update password'}
                 </button>

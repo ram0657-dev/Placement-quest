@@ -14,8 +14,11 @@ export default {
       colors: {
         surface: {
           bg: 'var(--bg-main)',
+          sidebar: 'var(--bg-sidebar)',
+          header: 'var(--bg-header)',
           secondary: 'var(--bg-secondary)',
           elevated: 'var(--bg-elevated)',
+          hover: 'var(--bg-hover)',
         },
         brand: {
           DEFAULT: 'var(--accent-primary)',
